@@ -30,19 +30,10 @@ let
     && options.services.desktopManager ? plasma6
     && config.services.desktopManager.plasma6.enable;
   isGnome =
-    (
-      options ? services
-      && options.services ? desktopManager
-      && options.services.desktopManager ? gnome
-      && config.services.desktopManager.gnome.enable
-    )
-    || (
-      options ? services
-      && options.services ? xserver
-      && options.services.xserver ? desktopManager
-      && options.services.xserver.desktopManager ? gnome
-      && config.services.xserver.desktopManager.gnome.enable
-    );
+    options ? services
+    && options.services ? desktopManager
+    && options.services.desktopManager ? gnome
+    && config.services.desktopManager.gnome.enable;
   isLxqt =
     options ? services
     && options.services ? xserver
