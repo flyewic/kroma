@@ -15,62 +15,87 @@ let
   hasHjem = options ? hjem && options.hjem ? extraModules;
   hasHomeManager = options ? home-manager && options.home-manager ? sharedModules;
   hasSplice = options ? splice && options.splice ? vars;
+  hasSessionVars = options ? environment && options.environment ? sessionVariables;
+  isPlasma6 =
+    options ? services
+    && options.services ? desktopManager
+    && options.services.desktopManager ? plasma6
+    && config.services.desktopManager.plasma6.enable;
 
-  forwardFont = f: {
-    name = lib.mkDefault f.name;
-    package = lib.mkDefault f.package;
-  };
-
-  forwardedKromaModule = {
-    kroma = {
-      enable = lib.mkDefault cfg.enable;
-      autoEnable = lib.mkDefault cfg.autoEnable;
-      name = lib.mkDefault cfg.name;
-      polarity = lib.mkDefault cfg.polarity;
-      scheme = lib.mkDefault cfg.scheme;
-      semantic = lib.mapAttrs (_: lib.mkDefault) cfg.semantic;
-      ansi = {
-        normal = lib.mapAttrs (_: lib.mkDefault) cfg.ansi.normal;
-        bright = lib.mapAttrs (_: lib.mkDefault) cfg.ansi.bright;
-      };
-      fonts = {
-        monospace = forwardFont cfg.fonts.monospace;
-        sansSerif = forwardFont cfg.fonts.sansSerif;
-        serif = forwardFont cfg.fonts.serif;
-        emoji = forwardFont cfg.fonts.emoji;
-        sizes = {
-          terminal = lib.mkDefault cfg.fonts.sizes.terminal;
-          applications = lib.mkDefault cfg.fonts.sizes.applications;
-          desktop = lib.mkDefault cfg.fonts.sizes.desktop;
-          popups = lib.mkDefault cfg.fonts.sizes.popups;
-        };
-      };
-      cursor = {
-        name = lib.mkDefault cfg.cursor.name;
-        package = lib.mkDefault cfg.cursor.package;
-        size = lib.mkDefault cfg.cursor.size;
-      };
-      icons = {
-        dark = lib.mkDefault cfg.icons.dark;
-        light = lib.mkDefault cfg.icons.light;
-        package = lib.mkDefault cfg.icons.package;
-      };
-      opacity = {
-        terminal = lib.mkDefault cfg.opacity.terminal;
-        desktop = lib.mkDefault cfg.opacity.desktop;
-        popups = lib.mkDefault cfg.opacity.popups;
-      };
-      # Mirror graphical toolkit auto-enable decisions and avoid duplicating system packages.
-      targets = {
-        gtk = {
-          enable = lib.mkDefault cfg.targets.gtk.enable;
-          themePackage = lib.mkDefault (if cfg.targets.gtk.enable then null else pkgs.adw-gtk3);
-        };
-        qt.enable = lib.mkDefault cfg.targets.qt.enable;
-      };
-      installPackages = lib.mkDefault false;
+  # Forward font names without re-forwarding packages NixOS already installed via fontconfig,
+  # so per-user `kroma.fonts.*.package` overrides still install cleanly without duplicating system packages.
+  forwardFont =
+    f:
+    {
+      name = lib.mkDefault f.name;
+    }
+    // lib.optionalAttrs (!cfg.targets.fontconfig.enable) {
+      package = lib.mkDefault f.package;
     };
-  };
+
+  forwardedKromaModule =
+    { config, ... }:
+    let
+      userCfg = config.kroma;
+      sameScheme = userCfg.scheme == cfg.scheme;
+    in
+    {
+      kroma = {
+        enable = lib.mkDefault cfg.enable;
+      }
+      // lib.optionalAttrs cfg.enable {
+        autoEnable = lib.mkDefault cfg.autoEnable;
+        name = lib.mkDefault cfg.name;
+        scheme = lib.mkDefault cfg.scheme;
+        # Only forward polarity and scheme-specific overrides when the user kept the NixOS scheme,
+        # so per-user `kroma.scheme = lightScheme;` auto-detects polarity cleanly without leaking dark overrides.
+        polarity = lib.mkIf sameScheme (lib.mkDefault cfg.polarity);
+        semantic = lib.mkIf sameScheme (lib.mapAttrs (_: lib.mkDefault) cfg.semantic);
+        ansi = {
+          normal = lib.mkIf sameScheme (lib.mapAttrs (_: lib.mkDefault) cfg.ansi.normal);
+          bright = lib.mkIf sameScheme (lib.mapAttrs (_: lib.mkDefault) cfg.ansi.bright);
+        };
+        fonts = {
+          monospace = forwardFont cfg.fonts.monospace;
+          sansSerif = forwardFont cfg.fonts.sansSerif;
+          serif = forwardFont cfg.fonts.serif;
+          emoji = forwardFont cfg.fonts.emoji;
+          sizes = {
+            terminal = lib.mkDefault cfg.fonts.sizes.terminal;
+            applications = lib.mkDefault cfg.fonts.sizes.applications;
+            desktop = lib.mkDefault cfg.fonts.sizes.desktop;
+            popups = lib.mkDefault cfg.fonts.sizes.popups;
+          };
+        };
+        cursor = {
+          name = lib.mkDefault cfg.cursor.name;
+          size = lib.mkDefault cfg.cursor.size;
+        };
+        icons = {
+          dark = lib.mkDefault cfg.icons.dark;
+          light = lib.mkDefault cfg.icons.light;
+        };
+        opacity = {
+          terminal = lib.mkDefault cfg.opacity.terminal;
+          desktop = lib.mkDefault cfg.opacity.desktop;
+          popups = lib.mkDefault cfg.opacity.popups;
+        };
+        # Mirror graphical toolkit auto-enable decisions and avoid duplicating system packages
+        # without leaking NixOS `pkgs` into Hjem/HM when NixOS GTK is disabled.
+        targets = {
+          gtk = {
+            enable = lib.mkDefault cfg.targets.gtk.enable;
+          }
+          // lib.optionalAttrs cfg.targets.gtk.enable {
+            themePackage = lib.mkDefault null;
+          };
+          qt.enable = lib.mkDefault cfg.targets.qt.enable;
+        }
+        // lib.optionalAttrs isPlasma6 {
+          kde.manageKdeglobals = lib.mkDefault false;
+        };
+      };
+    };
 
   extraPackages = lib.filter (p: p != null) [
     cfg.cursor.package
@@ -147,21 +172,30 @@ in
       }
     )
 
+    (lib.optionalAttrs hasSessionVars {
+      environment.sessionVariables = lib.mkIf (cfg.enable && cfg.cursor.name != null) {
+        XCURSOR_THEME = lib.mkDefault cfg.cursor.name;
+        XCURSOR_SIZE = lib.mkDefault (toString cfg.cursor.size);
+      };
+    })
+
     (lib.optionalAttrs hasSplice {
       splice.vars.kroma = lib.mkIf (cfg.enable && cfg.palette != null && cfg.targets.splice.enable) (
         lib.mkDefault cfg.vars
       );
     })
 
+    # Always inject the Hjem/HM module when integration is enabled (forwarding `kroma.enable`),
+    # so disabling `kroma.enable = false` on a host does not break user configs referencing `kroma.*`.
     (lib.optionalAttrs hasHjem {
-      hjem.extraModules = lib.mkIf (cfg.enable && cfg.hjemIntegration.enable) [
+      hjem.extraModules = lib.mkIf cfg.hjemIntegration.enable [
         hjemModule
         forwardedKromaModule
       ];
     })
 
     (lib.optionalAttrs hasHomeManager {
-      home-manager.sharedModules = lib.mkIf (cfg.enable && cfg.homeManagerIntegration.enable) [
+      home-manager.sharedModules = lib.mkIf cfg.homeManagerIntegration.enable [
         homeManagerModule
         forwardedKromaModule
       ];

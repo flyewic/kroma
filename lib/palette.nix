@@ -28,13 +28,15 @@ let
   ];
 
   # Pure-Nix parser for standard tinted-theming / base16 YAML files (no IFD).
-  # Handles flat or nested `palette:`, optional quotes on keys/values, and 3- or 6-digit hex.
+  # Handles flat or nested `palette:`, optional quotes on keys/values, CRLF, 3- or 6-digit hex,
+  # and top-level `variant`/`polarity` + `name`/`scheme` metadata.
   fromBase16Yaml =
     path:
     let
       text = builtins.readFile path;
-      lines = lib.splitString "\n" text;
-      parseLine =
+      lines = map (lib.removeSuffix "\r") (lib.splitString "\n" text);
+
+      parseColorLine =
         line:
         let
           m = builtins.match ''^[[:space:]]*["']?(base0[0-9A-Fa-f])["']?[[:space:]]*:[[:space:]]*["']?#?([0-9A-Fa-f]{3}([0-9A-Fa-f]{3})?)["']?[[:space:]]*(#.*)?$'' line;
@@ -46,25 +48,88 @@ let
             name = "base0" + lib.toUpper (builtins.substring 5 1 (builtins.elemAt m 0));
             value = normalizeHex (builtins.elemAt m 1);
           };
-      parsed = builtins.filter (x: x != null) (map parseLine lines);
+
+      stripInlineComment =
+        raw:
+        let
+          trimmed = lib.strings.trim raw;
+          quoted = builtins.match ''^"([^"]*)"([[:space:]]*#.*)?$'' trimmed;
+          singleQuoted = builtins.match "^'([^']*)'([[:space:]]*#.*)?$" trimmed;
+          unquoted = builtins.match "^([^#]+)(#.*)?$" trimmed;
+        in
+        if quoted != null then
+          builtins.elemAt quoted 0
+        else if singleQuoted != null then
+          builtins.elemAt singleQuoted 0
+        else if unquoted != null then
+          lib.strings.trim (builtins.elemAt unquoted 0)
+        else
+          trimmed;
+
+      findMeta =
+        keys:
+        let
+          matches = builtins.filter (x: x != null) (
+            map (
+              line:
+              let
+                m = builtins.match "^([A-Za-z_][A-Za-z0-9_-]*)[[:space:]]*:[[:space:]]*(.+)$" line;
+              in
+              if m != null && builtins.elem (builtins.elemAt m 0) keys then
+                stripInlineComment (builtins.elemAt m 1)
+              else
+                null
+            ) lines
+          );
+        in
+        if matches == [ ] then null else builtins.head matches;
+
+      parsed = builtins.filter (x: x != null) (map parseColorLine lines);
       scheme = builtins.listToAttrs parsed;
       missing = builtins.filter (k: !(scheme ? ${k})) base16Keys;
+      rawPolarity = findMeta [
+        "polarity"
+        "variant"
+      ];
+      parsedPolarity =
+        if
+          rawPolarity != null
+          && builtins.elem (lib.toLower rawPolarity) [
+            "dark"
+            "light"
+          ]
+        then
+          lib.toLower rawPolarity
+        else
+          null;
+      parsedName = findMeta [
+        "scheme"
+        "name"
+      ];
     in
     if missing != [ ] then
       throw "kroma: base16 YAML '${toString path}' is missing keys: ${lib.concatStringsSep ", " missing}"
     else
-      scheme;
+      scheme
+      // lib.optionalAttrs (parsedPolarity != null) { polarity = parsedPolarity; }
+      // lib.optionalAttrs (parsedName != null && parsedName != "") { name = parsedName; };
+
+  isYamlPath = raw: builtins.isPath raw || builtins.isString raw || lib.isDerivation raw;
+
+  resolveScheme =
+    raw:
+    if isYamlPath raw then
+      fromBase16Yaml raw
+    else if builtins.isAttrs raw then
+      raw
+    else
+      throw "kroma: scheme must be a base16 attrset or path/derivation to a base16 YAML file";
 
   extractBase16 =
     raw:
     let
-      src =
-        if builtins.isPath raw || builtins.isString raw then
-          fromBase16Yaml raw
-        else if builtins.isAttrs raw then
-          raw.palette or raw
-        else
-          throw "kroma: scheme must be a base16 attrset or path to a base16 YAML file";
+      resolved = resolveScheme raw;
+      src = resolved.palette or resolved;
       missing = builtins.filter (k: !(src ? ${k})) base16Keys;
     in
     if missing != [ ] then
@@ -87,16 +152,18 @@ let
   mkPalette =
     {
       scheme,
-      polarity ? (
-        if builtins.isAttrs scheme then scheme.polarity or scheme.variant or "dark" else "dark"
-      ),
+      polarity ? null,
       semantic ? { },
       ansi ? { },
-      name ? (if builtins.isAttrs scheme then scheme.scheme or scheme.name or "kroma" else "kroma"),
+      name ? null,
     }:
     let
-      base = extractBase16 scheme;
-      isDark = polarity == "dark";
+      resolved = resolveScheme scheme;
+      effectivePolarity =
+        if polarity != null then polarity else resolved.polarity or resolved.variant or "dark";
+      effectiveName = if name != null then name else resolved.scheme or resolved.name or "kroma";
+      base = extractBase16 resolved;
+      isDark = effectivePolarity == "dark";
 
       b00Lum = relativeLuminance base.base00;
       b01Lum = relativeLuminance base.base01;
@@ -112,7 +179,7 @@ let
         else
           mix base.base00 defaultSurfaceContainer 0.5;
 
-      schemeSemantic = if builtins.isAttrs scheme && scheme ? semantic then scheme.semantic else { };
+      schemeSemantic = resolved.semantic or { };
       overrides = lib.mapAttrs (_: normalizeHex) (schemeSemantic // semantic);
 
       # Resolve base semantic roles first so derived `on*` contrast roles respect user overrides.
@@ -231,7 +298,7 @@ let
         };
       };
 
-      schemeAnsi = if builtins.isAttrs scheme && scheme ? ansi then scheme.ansi else { };
+      schemeAnsi = resolved.ansi or { };
       mergedAnsi = {
         normal = lib.mapAttrs (_: normalizeHex) (
           defaultAnsi.normal // (schemeAnsi.normal or { }) // (ansi.normal or { })
@@ -246,12 +313,9 @@ let
     in
     base
     // {
-      inherit
-        name
-        polarity
-        darkOn
-        lightOn
-        ;
+      name = effectiveName;
+      polarity = effectivePolarity;
+      inherit darkOn lightOn;
       base16 = base;
       withHash = addHash base;
       rgb = addRgb base;
@@ -269,6 +333,8 @@ in
   inherit
     base16Keys
     fromBase16Yaml
+    isYamlPath
+    resolveScheme
     mkPalette
     normalizeHex
     ;

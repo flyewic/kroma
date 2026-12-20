@@ -244,6 +244,10 @@ let
           type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
           default = { };
         };
+        sessionVariables = lib.mkOption {
+          type = lib.types.attrsOf lib.types.str;
+          default = { };
+        };
         systemPackages = lib.mkOption {
           type = lib.types.listOf lib.types.anything;
           default = [ ];
@@ -259,7 +263,20 @@ let
           default = { };
         };
       };
-      programs.dconf.enable = lib.mkEnableOption "dconf";
+      programs.dconf = {
+        enable = lib.mkEnableOption "dconf";
+        profiles = lib.mkOption {
+          type = lib.types.attrsOf (
+            lib.types.submodule {
+              options.databases = lib.mkOption {
+                type = lib.types.listOf lib.types.anything;
+                default = [ ];
+              };
+            }
+          );
+          default = { };
+        };
+      };
       qt = {
         enable = lib.mkEnableOption "qt";
         platformTheme = lib.mkOption {
@@ -462,6 +479,24 @@ let
             default = { };
           };
         };
+        btop = {
+          enable = lib.mkEnableOption "btop";
+          settings = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+        };
+        micro = {
+          enable = lib.mkEnableOption "micro";
+          settings = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+        };
+      };
+      dconf.settings = lib.mkOption {
+        type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+        default = { };
       };
     };
   };
@@ -596,8 +631,11 @@ let
             name = "JetBrainsMono Nerd Font";
             package = null;
           };
+          cursor.name = "Bibata-Modern-Classic";
           templates.etc."kroma-test.toml" = ./fixtures/custom.toml;
         };
+        # Normal-priority fallback font must append AFTER kroma's font (mkOrder 600).
+        fonts.fontconfig.defaultFonts.monospace = [ "Symbols Nerd Font" ];
       }
     ];
   };
@@ -618,6 +656,20 @@ let
     ];
   };
 
+  # Per-user scheme override in bridged Hjem must auto-detect light polarity and NOT inherit NixOS dark semantic overrides.
+  bridgedHjemSchemeOverrideEval = lib.evalModules {
+    specialArgs = { inherit pkgs; };
+    modules = [
+      stubHjemBase
+    ]
+    ++ nixosGraphicalEval.config.hjem.extraModules
+    ++ [
+      {
+        kroma.scheme = lightScheme;
+      }
+    ];
+  };
+
   # End-to-end NixOS -> Home Manager bridge evaluation.
   bridgedHmEval = lib.evalModules {
     specialArgs = { inherit pkgs; };
@@ -631,6 +683,7 @@ let
         kroma = {
           semantic.border = "fedcba";
           targets = {
+            kde.enable = true;
             luciole.enable = true;
             umbriel.enable = true;
             noctalia.manageConfig = true;
@@ -656,6 +709,8 @@ let
         programs.starship.enable = true;
         programs.yazi.enable = true;
         programs.zed-editor.enable = true;
+        programs.btop.enable = true;
+        programs.micro.enable = true;
       }
     ];
   };
@@ -671,11 +726,29 @@ let
           enable = true;
           name = "sample-light";
           scheme = lightScheme;
+          targets.gtk.enable = true;
+          targets.qt.enable = true;
         };
         gtk.enable = true;
         qt = {
           enable = true;
           qt6ctSettings.Appearance.custom_option = "keep";
+        };
+      }
+    ];
+  };
+
+  # Standalone HM auto-enable test (checks Linux vs Darwin platform gating for gtk/qt/kde).
+  hmAutoPlatformEval = lib.evalModules {
+    specialArgs = { inherit pkgs; };
+    modules = [
+      stubHomeManager
+      self.homeManagerModules.default
+      {
+        kroma = {
+          enable = true;
+          name = "dark-discord";
+          scheme = kromaLib.palettes.dark-discord;
         };
       }
     ];
@@ -718,7 +791,7 @@ let
     ];
   };
 
-  # Disabled kroma on NixOS must not inject hjem.extraModules.
+  # Disabled kroma on NixOS still exposes kroma options to Hjem/HM cleanly with enable = false.
   nixosDisabledEval = lib.evalModules {
     specialArgs = { inherit pkgs; };
     modules = [
@@ -726,6 +799,35 @@ let
       self.nixosModules.default
       {
         kroma.enable = false;
+      }
+    ];
+  };
+
+  disabledBridgedHjemEval = lib.evalModules {
+    specialArgs = { inherit pkgs; };
+    modules = [
+      stubHjemBase
+    ]
+    ++ nixosDisabledEval.config.hjem.extraModules
+    ++ [
+      {
+        kroma.targets.btop.enable = true;
+      }
+    ];
+  };
+
+  nixosNoIntegrationEval = lib.evalModules {
+    specialArgs = { inherit pkgs; };
+    modules = [
+      stubNixosBase
+      self.nixosModules.default
+      {
+        kroma = {
+          enable = true;
+          scheme = kromaLib.palettes.dark-discord;
+          hjemIntegration.enable = false;
+          homeManagerIntegration.enable = false;
+        };
       }
     ];
   };
@@ -775,14 +877,23 @@ lib.runTests {
     expr =
       let
         yamlScheme = kromaLib.fromBase16Yaml ./fixtures/sample-base16.yaml;
+        lightYamlDrv = pkgs.writeText "light-test.yaml" ''
+          name: "Test Light YAML"
+          variant: "light"
+        '';
+        yamlPalette = kromaLib.mkPalette { scheme = ./fixtures/sample-base16.yaml; };
       in
       {
         inherit (yamlScheme) base00 base0D base0F;
+        yamlNameParsed = yamlPalette.name;
+        drvRecognizedAsYaml = kromaLib.isYamlPath lightYamlDrv;
       };
     expected = {
       base00 = "1a1a1e";
       base0D = "5197ed";
       base0F = "d9739f";
+      yamlNameParsed = "Sample Dark";
+      drvRecognizedAsYaml = true;
     };
   };
 
@@ -894,6 +1005,26 @@ lib.runTests {
         gtkHasOnWarning = lib.hasInfix "@define-color warning_fg_color #1d2021;" gtkCss;
         gtkHasOnAccent = lib.hasInfix "@define-color accent_fg_color #fbf1c7;" gtkCss;
         zellijQuoted = lib.hasInfix ''"Dark Discord" {'' zellij;
+        zellijStructured =
+          lib.hasInfix "ribbon_selected {" zellij && lib.hasInfix "multiplayer_user_colors {" zellij;
+        btopAvailableFixed =
+          let
+            btop = kromaLib.targets.mkBtopTheme {
+              palette = darkDiscord;
+              opacity = 0.85;
+            };
+          in
+          lib.hasInfix ''theme[main_bg]=""'' btop
+          && lib.hasInfix ''theme[available_start]="#cb7676"'' btop
+          && lib.hasInfix ''theme[available_end]="#4d9375"'' btop;
+        zedHasPlayers =
+          builtins.length
+            (builtins.head (kromaLib.targets.mkZedTheme { palette = darkDiscord; }).themes).style.players >= 6;
+        yaziHasIconAndFiletype =
+          let
+            y = kromaLib.targets.mkYaziTheme darkDiscord;
+          in
+          y ? icon && y ? filetype && y ? pick && y ? which && y.mgr ? count_selected;
         fishHasNormal = lib.hasInfix "set -g fish_color_normal c8c7c7" fish;
         fishHasSelection = lib.hasInfix "set -g fish_color_selection --background=242428" fish;
         fzfNordUsesLightOn = lib.hasInfix "fg+:#eceff4" fzfNord;
@@ -909,6 +1040,10 @@ lib.runTests {
       gtkHasOnWarning = true;
       gtkHasOnAccent = true;
       zellijQuoted = true;
+      zellijStructured = true;
+      btopAvailableFixed = true;
+      zedHasPlayers = true;
+      yaziHasIconAndFiletype = true;
       fishHasNormal = true;
       fishHasSelection = true;
       fzfNordUsesLightOn = true;
@@ -959,6 +1094,8 @@ lib.runTests {
             cfgFiles."gtk-3.0/gtk.css".source.text;
         gtk4IsCopy = cfgFiles."gtk-4.0/gtk.css".type == "copy";
         qt5ctRendered = lib.hasInfix "custom_palette=true" cfgFiles."qt5ct/qt5ct.conf".source.text;
+        # Qt general UI font must NOT fall back to monospace when sansSerif.name is null.
+        qtNoMonoGeneralFont = !(lib.hasInfix "general=" cfgFiles."qt5ct/qt5ct.conf".source.text);
         qt6ctColorsRendered =
           lib.hasInfix "[ColorScheme]"
             cfgFiles."qt6ct/colors/dark-discord.conf".source.text;
@@ -970,7 +1107,9 @@ lib.runTests {
         hasLuciole = cfgFiles ? "luciole/colors.toml";
         lucioleRendered = (kromaLib.targets.mkLuciolePalette darkDiscord).colors.primary == "#5197ed";
         umbrielRendered = lib.hasInfix ''focused = "#5197edFF"'' cfgFiles."umbriel/kroma.toml".source.text;
-        kdeGlobalsRendered = lib.hasInfix "ColorScheme=dark-discord" cfgFiles."kdeglobals".source.text;
+        kdeGlobalsRendered =
+          lib.hasInfix "[UiSettings]" cfgFiles."kdeglobals".source.text
+          && lib.hasInfix "ColorScheme=dark-discord" cfgFiles."kdeglobals".source.text;
         kdeGlobalsIsCopy = cfgFiles."kdeglobals".type == "copy";
         kdeSchemeRendered =
           lib.hasInfix "[Colors:Selection]"
@@ -991,6 +1130,7 @@ lib.runTests {
       gtkCssRendered = true;
       gtk4IsCopy = true;
       qt5ctRendered = true;
+      qtNoMonoGeneralFont = true;
       qt6ctColorsRendered = true;
       hasNoctaliaPalette = true;
       hasNoctaliaConfig = false;
@@ -1035,6 +1175,9 @@ lib.runTests {
       yaziHasIndicator = hjemRumEval.config.rum.programs.yazi.theme ? indicator;
       yaziDroppedOldHovered = !(hjemRumEval.config.rum.programs.yazi.theme.mgr ? hovered);
       zedHasTheme = hjemRumEval.config.rum.programs.zed.themes ? "dark-discord";
+      # Zed font sizes converted from pt (13pt/11pt) to px (17px/15px).
+      zedBufferFontPx = hjemRumEval.config.rum.programs.zed.settings.buffer_font_size;
+      zedUiFontPx = hjemRumEval.config.rum.programs.zed.settings.ui_font_size;
       starshipPalette = hjemRumEval.config.rum.programs.starship.settings.palette;
       starshipBlue = hjemRumEval.config.rum.programs.starship.settings.palettes."dark-discord".blue;
       noctaliaConfigManaged = hjemRumEval.config.xdg.config.files ? "noctalia/config.toml";
@@ -1057,6 +1200,8 @@ lib.runTests {
       yaziHasIndicator = true;
       yaziDroppedOldHovered = true;
       zedHasTheme = true;
+      zedBufferFontPx = 17;
+      zedUiFontPx = 15;
       starshipPalette = "dark-discord";
       starshipBlue = "#5197ed";
       noctaliaConfigManaged = true;
@@ -1085,6 +1230,12 @@ lib.runTests {
     expr = {
       consoleCount = builtins.length nixosGraphicalEval.config.console.colors;
       dconfGraphical = nixosGraphicalEval.config.programs.dconf.enable;
+      dconfDarkScheme =
+        (builtins.head nixosGraphicalEval.config.programs.dconf.profiles.user.databases)
+        .settings."org/gnome/desktop/interface".color-scheme;
+      xcursorEnv = nixosGraphicalEval.config.environment.sessionVariables.XCURSOR_THEME;
+      fontconfigOrderPreservesFallback =
+        nixosGraphicalEval.config.fonts.fontconfig.defaultFonts.monospace;
       qtGraphical = nixosGraphicalEval.config.qt.enable;
       greeterPrimaryOverride =
         nixosGraphicalEval.config.services.displayManager.noctalia-greeter.settings.appearance.palette.primary;
@@ -1096,17 +1247,30 @@ lib.runTests {
       bridgedAccentKept = bridgedHjemEval.config.kroma.palette.semantic.accent;
       bridgedAnsiKept = bridgedHjemEval.config.kroma.palette.ansi.normal.red;
       bridgedThemePkgDeduped = bridgedHjemEval.config.kroma.targets.gtk.themePackage == null;
+      # Per-user scheme override must auto-detect light polarity and NOT inherit NixOS dark semantic overrides.
+      bridgedSchemeOverridePolarity = bridgedHjemSchemeOverrideEval.config.kroma.polarity;
+      bridgedSchemeOverrideAccent = bridgedHjemSchemeOverrideEval.config.kroma.palette.semantic.accent;
       # Headless host must not enable GTK/Qt.
       headlessGtkOff = !nixosHeadlessEval.config.kroma.targets.gtk.enable;
       headlessQtOff = !nixosHeadlessEval.config.kroma.targets.qt.enable;
       headlessDconfOff = !nixosHeadlessEval.config.programs.dconf.enable;
-      # Disabled kroma must not inject hjem.extraModules.
-      disabledBridgeEmpty = nixosDisabledEval.config.hjem.extraModules == [ ];
-      disabledHmBridgeEmpty = nixosDisabledEval.config.home-manager.sharedModules == [ ];
+      # Disabled kroma on NixOS still keeps user `kroma.*` options valid (with enable = false).
+      disabledBridgedClean =
+        !disabledBridgedHjemEval.config.kroma.enable
+        && disabledBridgedHjemEval.config.xdg.config.files == { };
+      # Explicit integration opt-out leaves extraModules/sharedModules empty.
+      noIntegrationBridgeEmpty = nixosNoIntegrationEval.config.hjem.extraModules == [ ];
+      noIntegrationHmBridgeEmpty = nixosNoIntegrationEval.config.home-manager.sharedModules == [ ];
     };
     expected = {
       consoleCount = 16;
       dconfGraphical = true;
+      dconfDarkScheme = "prefer-dark";
+      xcursorEnv = "Bibata-Modern-Classic";
+      fontconfigOrderPreservesFallback = [
+        "JetBrainsMono Nerd Font"
+        "Symbols Nerd Font"
+      ];
       qtGraphical = true;
       greeterPrimaryOverride = "#ff0000";
       greeterSiblingKept = "#242428";
@@ -1120,11 +1284,14 @@ lib.runTests {
       bridgedAccentKept = "5197ed";
       bridgedAnsiKept = "cb7676";
       bridgedThemePkgDeduped = true;
+      bridgedSchemeOverridePolarity = "light";
+      bridgedSchemeOverrideAccent = "076678";
       headlessGtkOff = true;
       headlessQtOff = true;
       headlessDconfOff = true;
-      disabledBridgeEmpty = true;
-      disabledHmBridgeEmpty = true;
+      disabledBridgedClean = true;
+      noIntegrationBridgeEmpty = true;
+      noIntegrationHmBridgeEmpty = true;
     };
   };
 
@@ -1168,8 +1335,16 @@ lib.runTests {
       starshipPalette = bridgedHmEval.config.programs.starship.settings.palette;
       yaziHasTabs = bridgedHmEval.config.programs.yazi.theme ? tabs;
       zedHasTheme = bridgedHmEval.config.programs.zed-editor.themes ? "dark-discord";
+      hmBtopSelected = bridgedHmEval.config.programs.btop.settings.color_theme;
+      hmMicroSelected = bridgedHmEval.config.programs.micro.settings.colorscheme;
+      hmDconfDark = bridgedHmEval.config.dconf.settings."org/gnome/desktop/interface".color-scheme;
       spliceAccent = bridgedHmEval.config.splice.vars.kroma.semanticWithHash.accent;
       templateRendered = bridgedHmEval.config.xdg.configFile."hm-custom.toml".source.text;
+      # Standalone HM platform gating: gtk/qt/kde only auto-enable on Linux.
+      hmPlatformGateMatchesOs =
+        hmAutoPlatformEval.config.kroma.targets.gtk.enable == pkgs.stdenv.hostPlatform.isLinux
+        && hmAutoPlatformEval.config.kroma.targets.qt.enable == pkgs.stdenv.hostPlatform.isLinux
+        && hmAutoPlatformEval.config.kroma.targets.kde.enable == pkgs.stdenv.hostPlatform.isLinux;
       # Standalone HM with gtk.enable = true + qt.qt6ctSettings + auto light polarity.
       hmAutoLightPolarity = hmStandaloneGtkQtEval.config.kroma.polarity;
       hmGtk3Merged = hmStandaloneGtkQtEval.config.gtk.gtk3.extraConfig.gtk-theme-name == "adw-gtk3";
@@ -1204,6 +1379,9 @@ lib.runTests {
       starshipPalette = "dark-discord";
       yaziHasTabs = true;
       zedHasTheme = true;
+      hmBtopSelected = "dark-discord";
+      hmMicroSelected = "dark-discord";
+      hmDconfDark = "prefer-dark";
       spliceAccent = "#5197ed";
       templateRendered = ''
         [colors]
@@ -1211,6 +1389,7 @@ lib.runTests {
         background = "#1a1a1e"
         mode = "dark"
       '';
+      hmPlatformGateMatchesOs = true;
       hmAutoLightPolarity = "light";
       hmGtk3Merged = true;
       hmGtk4NoXdgCollision = true;

@@ -9,16 +9,14 @@ let
   cfg = config.kroma;
   t = cfg.targets.qt;
 
-  isDark = cfg.polarity == "dark";
-  iconTheme = if isDark then cfg.icons.dark else cfg.icons.light;
+  iconTheme = cfg.icons.active;
 
   colorsText = kromaLib.targets.mkQtctColors cfg.palette;
   colorsFile = pkgs.writeText "kroma-${cfg.name}-qtct.conf" colorsText;
 
   fontLine = name: size: ''"${name},${toString size},-1,5,50,0,0,0,0,0"'';
 
-  generalFont =
-    if cfg.fonts.sansSerif.name != null then cfg.fonts.sansSerif.name else cfg.fonts.monospace.name;
+  generalFont = cfg.fonts.sansSerif.name;
 
   qtctConf =
     let

@@ -28,18 +28,43 @@ let
         after = [ "writeBoundary" ];
       };
 
-  schemeFile = pkgs.writeText "kroma-${cfg.name}.colors" (
-    kromaLib.targets.mkKdeColorScheme {
-      palette = cfg.palette;
-      inherit (cfg) name;
-    }
+  isLinux = pkgs.stdenv.hostPlatform.isLinux;
+  schemeText = kromaLib.targets.mkKdeColorScheme {
+    palette = cfg.palette;
+    inherit (cfg) name;
+  };
+  schemeFile = pkgs.writeText "kroma-${cfg.name}.colors" schemeText;
+
+  kdeFont = name: size: "${name},${toString size},-1,5,400,0,0,0,0,0,0,0,0,0,0,1";
+  extraSections = lib.concatStringsSep "\n" (
+    lib.optional (cfg.icons.active != null) ''
+      [Icons]
+      Theme=${cfg.icons.active}
+    ''
+    ++ lib.optional (cfg.fonts.sansSerif.name != null || cfg.fonts.monospace.name != null) (
+      lib.concatStringsSep "\n" (
+        [ "[General]" ]
+        ++ lib.optional (
+          cfg.fonts.sansSerif.name != null
+        ) "font=${kdeFont cfg.fonts.sansSerif.name cfg.fonts.sizes.applications}"
+        ++ lib.optional (
+          cfg.fonts.monospace.name != null
+        ) "fixed=${kdeFont cfg.fonts.monospace.name cfg.fonts.sizes.terminal}"
+      )
+      + "\n"
+    )
   );
+  kdeglobalsFile =
+    if extraSections == "" then
+      schemeFile
+    else
+      pkgs.writeText "kroma-${cfg.name}-kdeglobals" "${schemeText}\n${extraSections}";
 in
 {
   options.kroma.targets.kde = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = cfg.targets.qt.enable;
+      default = cfg.targets.qt.enable && isLinux;
       description = "Install a KDE KColorScheme (`color-schemes/<name>.colors` + `kdeglobals`).";
     };
 
@@ -66,7 +91,7 @@ in
           if [ -L "$target" ]; then
             run ${pkgs.coreutils}/bin/rm -f "$target"
           fi
-          run ${pkgs.coreutils}/bin/install -Dm0644 ${lib.escapeShellArg schemeFile} "$target"
+          run ${pkgs.coreutils}/bin/install -Dm0644 ${lib.escapeShellArg kdeglobalsFile} "$target"
         '';
       };
     })
@@ -74,7 +99,7 @@ in
     (lib.mkIf
       (!hasHomeActivation && cfg.enable && cfg.palette != null && t.enable && t.manageKdeglobals)
       {
-        xdg.configFile."kdeglobals".source = lib.mkOverride 1100 schemeFile;
+        xdg.configFile."kdeglobals".source = lib.mkOverride 1100 kdeglobalsFile;
       }
     )
   ];

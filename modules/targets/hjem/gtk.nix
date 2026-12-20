@@ -20,7 +20,7 @@ let
       "adw-gtk3-dark"
     else
       "adw-gtk3";
-  iconTheme = if isDark then cfg.icons.dark else cfg.icons.light;
+  iconTheme = cfg.icons.active;
   fontName =
     if cfg.fonts.sansSerif.name != null then
       "${cfg.fonts.sansSerif.name} ${toString cfg.fonts.sizes.applications}"
@@ -96,8 +96,8 @@ in
         packages = extraPackages;
         settings = lib.mapAttrs (_: lib.mkDefault) rawSettings;
         css = {
-          gtk3 = lib.mkDefault gtkCss;
-          gtk4 = lib.mkDefault gtkCss;
+          gtk3 = lib.mkOrder 600 gtkCss;
+          gtk4 = lib.mkOrder 600 gtkCss;
         };
       };
     })

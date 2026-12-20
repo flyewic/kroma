@@ -1,6 +1,6 @@
 # btop theme rendered by kroma + nix-splice.
 
-theme[main_bg]="@kroma:semanticWithHash.bg@"
+theme[main_bg]="@kroma:btopMainBg@"
 theme[main_fg]="@kroma:semanticWithHash.fg@"
 theme[title]="@kroma:semanticWithHash.fgBright@"
 theme[hi_fg]="@kroma:semanticWithHash.accent@"
@@ -33,9 +33,9 @@ theme[cached_start]="@kroma:semanticWithHash.secondary@"
 theme[cached_mid]="@kroma:semanticWithHash.accent@"
 theme[cached_end]="@kroma:semanticWithHash.tertiary@"
 
-theme[available_start]="@kroma:semanticWithHash.warning@"
-theme[available_mid]="@kroma:semanticWithHash.orange@"
-theme[available_end]="@kroma:semanticWithHash.error@"
+theme[available_start]="@kroma:semanticWithHash.error@"
+theme[available_mid]="@kroma:semanticWithHash.warning@"
+theme[available_end]="@kroma:semanticWithHash.success@"
 
 theme[used_start]="@kroma:semanticWithHash.accent@"
 theme[used_mid]="@kroma:semanticWithHash.tertiary@"

@@ -10,22 +10,32 @@ let
   cfg = config.kroma;
   t = cfg.targets.qt;
 
+  isLinux = pkgs.stdenv.hostPlatform.isLinux;
   hasHmQt = options ? qt && options.qt ? enable;
   hasQt5ctSettings = hasHmQt && options.qt ? qt5ctSettings;
   hasQt6ctSettings = hasHmQt && options.qt ? qt6ctSettings;
-  qt5ctManaged = hasQt5ctSettings && config.qt.enable;
-  qt6ctManaged = hasQt6ctSettings && config.qt.enable;
+  hmPlatformTheme =
+    if hasHmQt && options.qt ? platformTheme && options.qt.platformTheme ? name then
+      config.qt.platformTheme.name
+    else
+      null;
+  usesQtctPlatform = hmPlatformTheme == null || hmPlatformTheme == "qtct";
+  hmStyleName =
+    if hasHmQt && options.qt ? style && options.qt.style ? name && config.qt.style.name != null then
+      config.qt.style.name
+    else
+      t.style;
+  qt5ctManaged = hasQt5ctSettings && config.qt.enable && usesQtctPlatform;
+  qt6ctManaged = hasQt6ctSettings && config.qt.enable && usesQtctPlatform;
 
-  isDark = cfg.polarity == "dark";
-  iconTheme = if isDark then cfg.icons.dark else cfg.icons.light;
+  iconTheme = cfg.icons.active;
 
   colorsText = kromaLib.targets.mkQtctColors cfg.palette;
   colorsFile = pkgs.writeText "kroma-${cfg.name}-qtct.conf" colorsText;
 
   fontLine = name: size: ''"${name},${toString size},-1,5,50,0,0,0,0,0"'';
 
-  generalFont =
-    if cfg.fonts.sansSerif.name != null then cfg.fonts.sansSerif.name else cfg.fonts.monospace.name;
+  generalFont = cfg.fonts.sansSerif.name;
 
   qtctConf =
     let
@@ -65,7 +75,7 @@ let
       color_scheme_path = lib.mkDefault "${colorsFile}";
       custom_palette = lib.mkDefault true;
       standard_dialogs = lib.mkDefault t.standardDialogs;
-      style = lib.mkDefault t.style;
+      style = lib.mkDefault hmStyleName;
     }
     // lib.optionalAttrs (iconTheme != null) {
       icon_theme = lib.mkDefault iconTheme;
@@ -87,7 +97,7 @@ in
   options.kroma.targets.qt = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = cfg.autoEnable;
+      default = cfg.autoEnable && isLinux;
       description = "Generate `qt5ct` and `qt6ct` configs and custom 21-role QPalette color schemes.";
     };
 

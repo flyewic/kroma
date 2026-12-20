@@ -23,16 +23,16 @@ in
       packages = fontPackages;
       fontconfig.defaultFonts =
         lib.optionalAttrs (f.monospace.name != null) {
-          monospace = lib.mkDefault [ f.monospace.name ];
+          monospace = lib.mkOrder 600 [ f.monospace.name ];
         }
         // lib.optionalAttrs (f.sansSerif.name != null) {
-          sansSerif = lib.mkDefault [ f.sansSerif.name ];
+          sansSerif = lib.mkOrder 600 [ f.sansSerif.name ];
         }
         // lib.optionalAttrs (f.serif.name != null) {
-          serif = lib.mkDefault [ f.serif.name ];
+          serif = lib.mkOrder 600 [ f.serif.name ];
         }
         // lib.optionalAttrs (f.emoji.name != null) {
-          emoji = lib.mkDefault [ f.emoji.name ];
+          emoji = lib.mkOrder 600 [ f.emoji.name ];
         };
     };
   };

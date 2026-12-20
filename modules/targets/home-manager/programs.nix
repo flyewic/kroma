@@ -3,6 +3,7 @@
   config,
   lib,
   options,
+  pkgs,
   ...
 }:
 let
@@ -15,6 +16,21 @@ let
   kittyHasFont =
     hasProg "kitty" && options.programs.kitty ? font && config.programs.kitty.font != null;
   kittyHasFontSize = kittyHasFont && (config.programs.kitty.font.size or null) != null;
+
+  # Zed uses px; Ghostty uses 72 DPI on macOS vs 96 DPI on Linux.
+  ptToPx = pt: builtins.floor (pt * 4.0 / 3.0 + 0.5);
+  ghosttyFontSize =
+    if pkgs.stdenv.hostPlatform.isDarwin then
+      ptToPx cfg.fonts.sizes.terminal
+    else
+      cfg.fonts.sizes.terminal;
+  fuzzelMainSettings =
+    lib.optionalAttrs (cfg.fonts.monospace.name != null) {
+      font = lib.mkDefault "${cfg.fonts.monospace.name}:size=${toString cfg.fonts.sizes.popups}";
+    }
+    // lib.optionalAttrs (cfg.icons.active != null) {
+      icon-theme = lib.mkDefault cfg.icons.active;
+    };
 in
 {
   options.kroma.targets = {
@@ -101,7 +117,7 @@ in
         }
         // lib.optionalAttrs (cfg.fonts.monospace.name != null) {
           font-family = lib.mkDefault cfg.fonts.monospace.name;
-          font-size = lib.mkDefault cfg.fonts.sizes.terminal;
+          font-size = lib.mkDefault ghosttyFontSize;
         }
         // lib.optionalAttrs (cfg.opacity.terminal < 1.0) {
           background-opacity = lib.mkDefault cfg.opacity.terminal;
@@ -149,8 +165,8 @@ in
                 }
               );
             }
-            // lib.optionalAttrs (cfg.fonts.monospace.name != null) {
-              main.font = lib.mkDefault "${cfg.fonts.monospace.name}:size=${toString cfg.fonts.sizes.popups}";
+            // lib.optionalAttrs (fuzzelMainSettings != { }) {
+              main = fuzzelMainSettings;
             }
           );
     })
@@ -189,12 +205,29 @@ in
         }
         // lib.optionalAttrs (cfg.fonts.monospace.name != null) {
           buffer_font_family = lib.mkDefault cfg.fonts.monospace.name;
-          buffer_font_size = lib.mkDefault cfg.fonts.sizes.terminal;
+          buffer_font_size = lib.mkDefault (ptToPx cfg.fonts.sizes.terminal);
         }
         // lib.optionalAttrs (cfg.fonts.sansSerif.name != null) {
           ui_font_family = lib.mkDefault cfg.fonts.sansSerif.name;
-          ui_font_size = lib.mkDefault cfg.fonts.sizes.applications;
+          ui_font_size = lib.mkDefault (ptToPx cfg.fonts.sizes.applications);
         };
+      };
+    })
+
+    (lib.optionalAttrs (hasProg "btop") {
+      programs.btop.settings = lib.mkIf (cfg.enable && cfg.palette != null && cfg.targets.btop.enable) (
+        {
+          color_theme = lib.mkDefault cfg.name;
+        }
+        // lib.optionalAttrs (cfg.opacity.terminal < 1.0) {
+          theme_background = lib.mkDefault false;
+        }
+      );
+    })
+
+    (lib.optionalAttrs (hasProg "micro") {
+      programs.micro.settings = lib.mkIf (cfg.enable && cfg.palette != null && cfg.targets.micro.enable) {
+        colorscheme = lib.mkDefault cfg.name;
       };
     })
   ];

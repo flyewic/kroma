@@ -13,7 +13,13 @@ in
     targets
     ;
 
-  inherit (palette) mkPalette fromBase16Yaml normalizeHex;
+  inherit (palette)
+    mkPalette
+    fromBase16Yaml
+    isYamlPath
+    resolveScheme
+    normalizeHex
+    ;
   inherit (colors)
     hexToRgb
     rgbToHex

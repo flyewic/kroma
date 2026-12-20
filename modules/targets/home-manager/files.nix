@@ -11,6 +11,8 @@ let
   json = pkgs.formats.json { };
   toml = pkgs.formats.toml { };
 
+  hasProg = name: options ? programs && options.programs ? ${name};
+  progEnabled = name: hasProg name && config.programs.${name}.enable;
   hasHomeActivation = options ? home && options.home ? activation;
   configHomeExpr =
     if options ? xdg && options.xdg ? configHome then
@@ -51,7 +53,10 @@ let
     kromaLib.targets.mkUmbrielTheme cfg.palette
   );
   btopThemeFile = pkgs.writeText "kroma-${cfg.name}-btop.theme" (
-    kromaLib.targets.mkBtopTheme cfg.palette
+    kromaLib.targets.mkBtopTheme {
+      palette = cfg.palette;
+      opacity = cfg.opacity.terminal;
+    }
   );
   herdrThemeFile = json.generate "kroma-${cfg.name}-herdr.json" (
     kromaLib.targets.mkHerdrTheme cfg.palette
@@ -123,8 +128,8 @@ in
 
     btop.enable = lib.mkOption {
       type = lib.types.bool;
-      default = false;
-      description = "Install a btop theme at `$XDG_CONFIG_HOME/btop/themes/<name>.theme`.";
+      default = cfg.autoEnable && progEnabled "btop";
+      description = "Install a btop theme at `$XDG_CONFIG_HOME/btop/themes/<name>.theme` and select it when `programs.btop.enable` is true.";
     };
 
     herdr.enable = lib.mkOption {
@@ -135,8 +140,8 @@ in
 
     micro.enable = lib.mkOption {
       type = lib.types.bool;
-      default = false;
-      description = "Install a Micro colorscheme at `$XDG_CONFIG_HOME/micro/colorschemes/<name>.micro`.";
+      default = cfg.autoEnable && progEnabled "micro";
+      description = "Install a Micro colorscheme at `$XDG_CONFIG_HOME/micro/colorschemes/<name>.micro` and select it when `programs.micro.enable` is true.";
     };
   };
 

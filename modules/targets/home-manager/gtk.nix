@@ -10,6 +10,8 @@ let
   cfg = config.kroma;
   t = cfg.targets.gtk;
 
+  isLinux = pkgs.stdenv.hostPlatform.isLinux;
+  hasDconf = options ? dconf && options.dconf ? settings;
   hasHmGtk = options ? gtk && options.gtk ? enable;
   useHmGtk = hasHmGtk && config.gtk.enable;
   hasGtk3 = hasHmGtk && options.gtk ? gtk3;
@@ -33,10 +35,15 @@ let
       "adw-gtk3-dark"
     else
       "adw-gtk3";
-  iconTheme = if isDark then cfg.icons.dark else cfg.icons.light;
+  iconTheme = cfg.icons.active;
   fontName =
     if cfg.fonts.sansSerif.name != null then
       "${cfg.fonts.sansSerif.name} ${toString cfg.fonts.sizes.applications}"
+    else
+      null;
+  monoFontName =
+    if cfg.fonts.monospace.name != null then
+      "${cfg.fonts.monospace.name} ${toString cfg.fonts.sizes.terminal}"
     else
       null;
 
@@ -98,7 +105,7 @@ in
   options.kroma.targets.gtk = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = cfg.autoEnable;
+      default = cfg.autoEnable && isLinux;
       description = "Theme GTK3 (adw-gtk3) and GTK4 (libadwaita) via `xdg.configFile` (or merges into Home Manager `gtk` when `gtk.enable = true`).";
     };
 
@@ -132,15 +139,40 @@ in
     (lib.optionalAttrs hasGtk3 {
       gtk.gtk3 = lib.mkIf (enabled && useHmGtk3) {
         extraConfig = lib.mapAttrs (_: lib.mkDefault) hmGtk3ExtraConfig;
-        extraCss = lib.mkDefault gtkCss;
+        extraCss = lib.mkOrder 600 gtkCss;
       };
     })
 
     (lib.optionalAttrs hasGtk4 {
       gtk.gtk4 = lib.mkIf (enabled && useHmGtk4) {
         extraConfig = lib.mapAttrs (_: lib.mkDefault) hmExtraConfigBase;
-        extraCss = lib.mkDefault gtkCss;
+        extraCss = lib.mkOrder 600 gtkCss;
       };
+    })
+
+    # Sync `org/gnome/desktop/interface` into dconf so libadwaita, portals, browsers,
+    # and Flatpaks see `prefers-color-scheme: dark` on standalone Home Manager too.
+    (lib.optionalAttrs hasDconf {
+      dconf.settings."org/gnome/desktop/interface" = lib.mkIf enabled (
+        {
+          color-scheme = lib.mkDefault (if isDark then "prefer-dark" else "default");
+          gtk-theme = lib.mkDefault themeName;
+        }
+        // lib.optionalAttrs (fontName != null) {
+          font-name = lib.mkDefault fontName;
+          document-font-name = lib.mkDefault fontName;
+        }
+        // lib.optionalAttrs (monoFontName != null) {
+          monospace-font-name = lib.mkDefault monoFontName;
+        }
+        // lib.optionalAttrs (iconTheme != null) {
+          icon-theme = lib.mkDefault iconTheme;
+        }
+        // lib.optionalAttrs (cfg.cursor.name != null) {
+          cursor-theme = lib.mkDefault cfg.cursor.name;
+          cursor-size = lib.mkDefault cfg.cursor.size;
+        }
+      );
     })
 
     # Use priority 1100 so user overrides via either `.source` (100) or `.text` (HM derives `.source` at 1000) win cleanly.

@@ -1,16 +1,129 @@
-// Zellij theme rendered by kroma + nix-splice.
+// Zellij 0.41+ structured component theme rendered by kroma + nix-splice.
 themes {
     "@kroma:kdlName@" {
-        fg "@kroma:semanticWithHash.fg@"
-        bg "@kroma:semanticWithHash.bg@"
-        black "@kroma:ansiWithHash.normal.black@"
-        red "@kroma:ansiWithHash.normal.red@"
-        green "@kroma:ansiWithHash.normal.green@"
-        yellow "@kroma:ansiWithHash.normal.yellow@"
-        blue "@kroma:ansiWithHash.normal.blue@"
-        magenta "@kroma:ansiWithHash.normal.magenta@"
-        cyan "@kroma:ansiWithHash.normal.cyan@"
-        white "@kroma:ansiWithHash.normal.white@"
-        orange "@kroma:semanticWithHash.orange@"
+        text_unselected {
+            base "@kroma:semanticWithHash.fg@"
+            background "@kroma:semanticWithHash.surfaceContainerLow@"
+            emphasis_0 "@kroma:semanticWithHash.orange@"
+            emphasis_1 "@kroma:semanticWithHash.secondary@"
+            emphasis_2 "@kroma:semanticWithHash.success@"
+            emphasis_3 "@kroma:semanticWithHash.tertiary@"
+        }
+        text_selected {
+            base "@kroma:semanticWithHash.selectionFg@"
+            background "@kroma:semanticWithHash.selectionBg@"
+            emphasis_0 "@kroma:semanticWithHash.orange@"
+            emphasis_1 "@kroma:semanticWithHash.secondary@"
+            emphasis_2 "@kroma:semanticWithHash.success@"
+            emphasis_3 "@kroma:semanticWithHash.tertiary@"
+        }
+        ribbon_selected {
+            base "@kroma:semanticWithHash.onAccent@"
+            background "@kroma:semanticWithHash.accent@"
+            emphasis_0 "@kroma:semanticWithHash.error@"
+            emphasis_1 "@kroma:semanticWithHash.orange@"
+            emphasis_2 "@kroma:semanticWithHash.tertiary@"
+            emphasis_3 "@kroma:semanticWithHash.secondary@"
+        }
+        ribbon_unselected {
+            base "@kroma:semanticWithHash.fg@"
+            background "@kroma:semanticWithHash.surfaceContainer@"
+            emphasis_0 "@kroma:semanticWithHash.error@"
+            emphasis_1 "@kroma:semanticWithHash.fgBright@"
+            emphasis_2 "@kroma:semanticWithHash.accent@"
+            emphasis_3 "@kroma:semanticWithHash.tertiary@"
+        }
+        table_title {
+            base "@kroma:semanticWithHash.accent@"
+            background "@kroma:semanticWithHash.bg@"
+            emphasis_0 "@kroma:semanticWithHash.orange@"
+            emphasis_1 "@kroma:semanticWithHash.secondary@"
+            emphasis_2 "@kroma:semanticWithHash.success@"
+            emphasis_3 "@kroma:semanticWithHash.tertiary@"
+        }
+        table_cell_selected {
+            base "@kroma:semanticWithHash.selectionFg@"
+            background "@kroma:semanticWithHash.selectionBg@"
+            emphasis_0 "@kroma:semanticWithHash.orange@"
+            emphasis_1 "@kroma:semanticWithHash.secondary@"
+            emphasis_2 "@kroma:semanticWithHash.success@"
+            emphasis_3 "@kroma:semanticWithHash.tertiary@"
+        }
+        table_cell_unselected {
+            base "@kroma:semanticWithHash.fg@"
+            background "@kroma:semanticWithHash.surfaceContainerLow@"
+            emphasis_0 "@kroma:semanticWithHash.orange@"
+            emphasis_1 "@kroma:semanticWithHash.secondary@"
+            emphasis_2 "@kroma:semanticWithHash.success@"
+            emphasis_3 "@kroma:semanticWithHash.tertiary@"
+        }
+        list_selected {
+            base "@kroma:semanticWithHash.selectionFg@"
+            background "@kroma:semanticWithHash.selectionBg@"
+            emphasis_0 "@kroma:semanticWithHash.orange@"
+            emphasis_1 "@kroma:semanticWithHash.secondary@"
+            emphasis_2 "@kroma:semanticWithHash.success@"
+            emphasis_3 "@kroma:semanticWithHash.tertiary@"
+        }
+        list_unselected {
+            base "@kroma:semanticWithHash.fg@"
+            background "@kroma:semanticWithHash.surfaceContainerLow@"
+            emphasis_0 "@kroma:semanticWithHash.orange@"
+            emphasis_1 "@kroma:semanticWithHash.secondary@"
+            emphasis_2 "@kroma:semanticWithHash.success@"
+            emphasis_3 "@kroma:semanticWithHash.tertiary@"
+        }
+        frame_selected {
+            base "@kroma:semanticWithHash.accent@"
+            background "@kroma:semanticWithHash.bg@"
+            emphasis_0 "@kroma:semanticWithHash.orange@"
+            emphasis_1 "@kroma:semanticWithHash.secondary@"
+            emphasis_2 "@kroma:semanticWithHash.tertiary@"
+            emphasis_3 "@kroma:semanticWithHash.bg@"
+        }
+        frame_highlight {
+            base "@kroma:semanticWithHash.error@"
+            background "@kroma:semanticWithHash.bg@"
+            emphasis_0 "@kroma:semanticWithHash.tertiary@"
+            emphasis_1 "@kroma:semanticWithHash.orange@"
+            emphasis_2 "@kroma:semanticWithHash.orange@"
+            emphasis_3 "@kroma:semanticWithHash.orange@"
+        }
+        frame_unselected {
+            base "@kroma:semanticWithHash.border@"
+            background "@kroma:semanticWithHash.bg@"
+            emphasis_0 "@kroma:semanticWithHash.fgMuted@"
+            emphasis_1 "@kroma:semanticWithHash.fgMuted@"
+            emphasis_2 "@kroma:semanticWithHash.fgMuted@"
+            emphasis_3 "@kroma:semanticWithHash.fgMuted@"
+        }
+        exit_code_success {
+            base "@kroma:semanticWithHash.success@"
+            background "@kroma:semanticWithHash.bg@"
+            emphasis_0 "@kroma:semanticWithHash.secondary@"
+            emphasis_1 "@kroma:semanticWithHash.surfaceContainerLow@"
+            emphasis_2 "@kroma:semanticWithHash.tertiary@"
+            emphasis_3 "@kroma:semanticWithHash.accent@"
+        }
+        exit_code_error {
+            base "@kroma:semanticWithHash.error@"
+            background "@kroma:semanticWithHash.bg@"
+            emphasis_0 "@kroma:semanticWithHash.warning@"
+            emphasis_1 "@kroma:semanticWithHash.bg@"
+            emphasis_2 "@kroma:semanticWithHash.bg@"
+            emphasis_3 "@kroma:semanticWithHash.bg@"
+        }
+        multiplayer_user_colors {
+            player_1 "@kroma:semanticWithHash.tertiary@"
+            player_2 "@kroma:semanticWithHash.accent@"
+            player_3 "@kroma:semanticWithHash.success@"
+            player_4 "@kroma:semanticWithHash.warning@"
+            player_5 "@kroma:semanticWithHash.secondary@"
+            player_6 "@kroma:semanticWithHash.orange@"
+            player_7 "@kroma:semanticWithHash.error@"
+            player_8 "@kroma:semanticWithHash.magenta@"
+            player_9 "@kroma:semanticWithHash.fgBright@"
+            player_10 "@kroma:semanticWithHash.fgMuted@"
+        }
     }
 }

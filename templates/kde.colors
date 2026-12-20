@@ -5,6 +5,9 @@ contrast=4
 ColorScheme=@kroma:name@
 Name=@kroma:name@
 
+[UiSettings]
+ColorScheme=@kroma:name@
+
 [ColorEffects:Disabled]
 Color=@kroma:rgbCsv.surfaceContainerLow@
 ColorAmount=0

@@ -9,7 +9,10 @@ let
   cfg = config.kroma;
   t = cfg.targets.btop;
   themeFile = pkgs.writeText "kroma-${cfg.name}-btop.theme" (
-    kromaLib.targets.mkBtopTheme cfg.palette
+    kromaLib.targets.mkBtopTheme {
+      palette = cfg.palette;
+      opacity = cfg.opacity.terminal;
+    }
   );
 in
 {

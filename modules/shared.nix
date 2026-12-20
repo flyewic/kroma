@@ -18,6 +18,16 @@ let
     };
   };
 
+  resolvedSchemeMeta = if cfg.scheme != null then kromaLib.resolveScheme cfg.scheme else { };
+
+  activeIconTheme =
+    if cfg.polarity == "dark" then
+      (if cfg.icons.dark != null then cfg.icons.dark else cfg.icons.light)
+    else if cfg.icons.light != null then
+      cfg.icons.light
+    else
+      cfg.icons.dark;
+
   computedPalette =
     if cfg.scheme != null then
       kromaLib.mkPalette {
@@ -76,10 +86,9 @@ in
         "dark"
         "light"
       ];
-      default =
-        if builtins.isAttrs cfg.scheme then cfg.scheme.polarity or cfg.scheme.variant or "dark" else "dark";
+      default = resolvedSchemeMeta.polarity or resolvedSchemeMeta.variant or "dark";
       defaultText = lib.literalExpression ''scheme.polarity or scheme.variant or "dark"'';
-      description = "Theme polarity (dark or light). Defaults to the scheme's `polarity` / `variant` when provided.";
+      description = "Theme polarity (dark or light). Defaults to the scheme's `polarity` / `variant` (including base16 YAML files).";
     };
 
     scheme = lib.mkOption {
@@ -198,6 +207,12 @@ in
         default = null;
         description = "Package providing the icon theme.";
       };
+
+      active = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        readOnly = true;
+        description = "Resolved icon theme for the active polarity, falling back to the other polarity when only one is set.";
+      };
     };
 
     opacity = {
@@ -271,6 +286,7 @@ in
 
   config = {
     kroma = {
+      icons.active = activeIconTheme;
       palette = computedPalette;
       vars = computedVars;
       inherit (renderer)

@@ -66,6 +66,7 @@ let
     in
     {
       inherit name kdlName containers;
+      btopMainBg = if (opacity.terminal or 1.0) < 1.0 then "" else "#${s.bg}";
       containersWithHash = lib.mapAttrs (_: v: "#${v}") containers;
       rgbCsv =
         lib.mapAttrs (_: toRgbCsv) palette.semanticRgb // lib.mapAttrs (_: hexToRgbCsv) kdeSelection;
@@ -228,7 +229,18 @@ let
 
   mkQtctColors = palette: (mkRenderer { inherit palette; }).renderFile ../templates/qtct-colors.conf;
 
-  mkBtopTheme = palette: (mkRenderer { inherit palette; }).renderFile ../templates/btop.theme;
+  mkBtopTheme =
+    args:
+    let
+      isRawPalette = args ? semantic;
+      palette = if isRawPalette then args else args.palette;
+      opacity = if isRawPalette then 1.0 else args.opacity or 1.0;
+    in
+    (mkRenderer {
+      inherit palette;
+      opacity.terminal = opacity;
+    }).renderFile
+      ../templates/btop.theme;
 
   mkZellijTheme =
     {
@@ -412,6 +424,18 @@ let
           bg = s.accent;
         };
         border_style.fg = s.border;
+        count_copied = {
+          fg = s.onSuccess;
+          bg = s.success;
+        };
+        count_cut = {
+          fg = s.onError;
+          bg = s.error;
+        };
+        count_selected = {
+          fg = s.onAccent;
+          bg = s.accent;
+        };
       };
       tabs = {
         active = {
@@ -479,6 +503,16 @@ let
           fg = s.error;
           bg = s.surfaceContainer;
         };
+        perm_type.fg = s.accent;
+        perm_read.fg = s.warning;
+        perm_write.fg = s.error;
+        perm_exec.fg = s.success;
+        perm_sep.fg = s.fgSubtle;
+      };
+      pick = {
+        border.fg = s.accent;
+        active.fg = s.tertiary;
+        inactive.fg = s.fg;
       };
       input = {
         border.fg = s.accent;
@@ -486,11 +520,134 @@ let
         value.fg = s.fg;
         selected.reversed = true;
       };
+      cmp = {
+        border.fg = s.accent;
+        active = {
+          fg = s.selectionFg;
+          bg = s.selectionBg;
+        };
+        inactive.fg = s.fg;
+      };
+      tasks = {
+        border.fg = s.accent;
+        title.fg = s.fgBright;
+        hovered = {
+          fg = s.selectionFg;
+          bg = s.selectionBg;
+        };
+      };
+      which = {
+        mask.bg = s.surfaceContainerLow;
+        cand.fg = s.secondary;
+        rest.fg = s.fgMuted;
+        desc.fg = s.fg;
+        separator_style.fg = s.fgSubtle;
+      };
+      confirm = {
+        border.fg = s.accent;
+        title.fg = s.fgBright;
+        content.fg = s.fg;
+        list.fg = s.fg;
+        btn_yes = {
+          fg = s.onAccent;
+          bg = s.accent;
+          bold = true;
+        };
+        btn_no.fg = s.fg;
+      };
+      spot = {
+        border.fg = s.accent;
+        title.fg = s.fgBright;
+        tbl_col.fg = s.secondary;
+        tbl_cell = {
+          fg = s.selectionFg;
+          bg = s.selectionBg;
+        };
+      };
+      help = {
+        on.fg = s.secondary;
+        run.fg = s.tertiary;
+        desc.fg = s.fg;
+        hovered = {
+          fg = s.selectionFg;
+          bg = s.selectionBg;
+        };
+        footer.fg = s.fgMuted;
+      };
       notify = {
         title_info.fg = s.info;
         title_warn.fg = s.warning;
         title_error.fg = s.error;
       };
+      filetype.rules =
+        let
+          mkRule = mime: fg: { inherit mime fg; };
+        in
+        [
+          (mkRule "image/*" s.secondary)
+          (mkRule "video/*" s.warning)
+          (mkRule "audio/*" s.warning)
+          (mkRule "application/zip" s.tertiary)
+          (mkRule "application/gzip" s.tertiary)
+          (mkRule "application/tar" s.tertiary)
+          (mkRule "application/bzip" s.tertiary)
+          (mkRule "application/bzip2" s.tertiary)
+          (mkRule "application/7z-compressed" s.tertiary)
+          (mkRule "application/rar" s.tertiary)
+          (mkRule "application/xz" s.tertiary)
+          (mkRule "application/doc" s.success)
+          (mkRule "application/pdf" s.success)
+          (mkRule "application/rtf" s.success)
+          (mkRule "application/vnd.*" s.success)
+          {
+            url = "*/";
+            fg = s.accent;
+            bold = true;
+          }
+          (mkRule "*" s.fg)
+        ];
+      # Override Yazi 26+ built-in truecolor hex icons so light/dark themes stay cohesive.
+      icon =
+        let
+          mkDirIcon = name: text: fg: {
+            inherit name text fg;
+          };
+          mkCondIcon = cond: text: fg: {
+            "if" = cond;
+            inherit text fg;
+          };
+        in
+        {
+          dirs = [
+            (mkDirIcon ".config" "" s.orange)
+            (mkDirIcon ".git" "" s.secondary)
+            (mkDirIcon ".github" "" s.accent)
+            (mkDirIcon ".npm" "" s.accent)
+            (mkDirIcon "Desktop" "" s.secondary)
+            (mkDirIcon "Development" "" s.secondary)
+            (mkDirIcon "Documents" "" s.secondary)
+            (mkDirIcon "Downloads" "" s.secondary)
+            (mkDirIcon "Library" "" s.secondary)
+            (mkDirIcon "Movies" "" s.secondary)
+            (mkDirIcon "Music" "" s.secondary)
+            (mkDirIcon "Pictures" "" s.secondary)
+            (mkDirIcon "Public" "" s.secondary)
+            (mkDirIcon "Videos" "" s.secondary)
+          ];
+          conds = [
+            (mkCondIcon "orphan" "" s.fg)
+            (mkCondIcon "link" "" s.fgMuted)
+            (mkCondIcon "block" "" s.warning)
+            (mkCondIcon "char" "" s.warning)
+            (mkCondIcon "fifo" "" s.warning)
+            (mkCondIcon "sock" "" s.warning)
+            (mkCondIcon "sticky" "" s.warning)
+            (mkCondIcon "dummy" "" s.error)
+            (mkCondIcon "dir" "" s.accent)
+            (mkCondIcon "exec" "" s.success)
+            (mkCondIcon "!dir" "" s.fg)
+          ];
+        };
     };
 
   mkZedTheme =
@@ -571,6 +728,38 @@ let
             "terminal.ansi.bright_magenta" = a.bright.magenta;
             "terminal.ansi.bright_cyan" = a.bright.cyan;
             "terminal.ansi.bright_white" = a.bright.white;
+            players = [
+              {
+                cursor = s.cursor;
+                background = s.accent;
+                selection = "${s.selectionBg}cc";
+              }
+              {
+                cursor = s.tertiary;
+                background = s.tertiary;
+                selection = "${s.tertiary}3d";
+              }
+              {
+                cursor = s.secondary;
+                background = s.secondary;
+                selection = "${s.secondary}3d";
+              }
+              {
+                cursor = s.success;
+                background = s.success;
+                selection = "${s.success}3d";
+              }
+              {
+                cursor = s.orange;
+                background = s.orange;
+                selection = "${s.orange}3d";
+              }
+              {
+                cursor = s.error;
+                background = s.error;
+                selection = "${s.error}3d";
+              }
+            ];
             syntax = {
               attribute.color = s.secondary;
               boolean.color = s.orange;
