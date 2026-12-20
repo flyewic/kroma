@@ -108,22 +108,14 @@ let
     }:
     "${byteToHex r}${byteToHex g}${byteToHex b}";
 
-  # Linear sRGB approximation (pure Nix has no pow, so use a piecewise quadratic/cubic
-  # approximation accurate within ~0.003 across [0, 1], plenty for contrast picking).
+  # sRGB-to-linear cubic approximation (max error 0.00167 across all 256 byte values;
+  # pure Nix has no built-in pow).
   linearize =
     byte:
     let
       c = byte / 255.0;
     in
-    if c <= 0.04045 then
-      c / 12.92
-    else
-      let
-        x = (c + 0.055) / 1.055;
-        # x^2.4 ≈ x^2 * (0.28 + 0.72 * x) within <0.006 on [0.04, 1.0]
-        x2 = x * x;
-      in
-      x2 * (0.28 + 0.72 * x);
+    c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
 
   relativeLuminance =
     hex:

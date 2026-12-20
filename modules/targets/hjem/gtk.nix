@@ -10,6 +10,7 @@ let
   cfg = config.kroma;
   t = cfg.targets.gtk;
   hasRumGtk = options ? rum && options.rum ? misc && options.rum.misc ? gtk;
+  useRumGtk = hasRumGtk && config.rum.misc.gtk.enable;
 
   isDark = cfg.polarity == "dark";
   themeName =
@@ -30,61 +31,41 @@ let
     palette = cfg.palette;
     inherit (t) extraCss;
   };
+  gtkCssFile = pkgs.writeText "kroma-${cfg.name}-gtk.css" gtkCss;
 
-  settingsAttrs = {
-    theme-name = lib.mkDefault themeName;
-    application-prefer-dark-theme = lib.mkDefault isDark;
+  rawSettings = {
+    theme-name = themeName;
+    application-prefer-dark-theme = isDark;
   }
-  // lib.optionalAttrs (fontName != null) {
-    font-name = lib.mkDefault fontName;
-  }
-  // lib.optionalAttrs (iconTheme != null) {
-    icon-theme-name = lib.mkDefault iconTheme;
-  }
+  // lib.optionalAttrs (fontName != null) { font-name = fontName; }
+  // lib.optionalAttrs (iconTheme != null) { icon-theme-name = iconTheme; }
   // lib.optionalAttrs (cfg.cursor.name != null) {
-    cursor-theme-name = lib.mkDefault cfg.cursor.name;
-    cursor-theme-size = lib.mkDefault cfg.cursor.size;
+    cursor-theme-name = cfg.cursor.name;
+    cursor-theme-size = cfg.cursor.size;
   };
 
-  iniLines =
+  settingsIniText =
     lib.concatStringsSep "\n" (
       [ "[Settings]" ]
-      ++
-        lib.mapAttrsToList
-          (
-            k: v:
-            let
-              val = if builtins.isBool v then (if v then "true" else "false") else toString v;
-            in
-            "gtk-${k}=${val}"
-          )
-          (
-            {
-              theme-name = themeName;
-              application-prefer-dark-theme = isDark;
-            }
-            // lib.optionalAttrs (fontName != null) { font-name = fontName; }
-            // lib.optionalAttrs (iconTheme != null) { icon-theme-name = iconTheme; }
-            // lib.optionalAttrs (cfg.cursor.name != null) {
-              cursor-theme-name = cfg.cursor.name;
-              cursor-theme-size = cfg.cursor.size;
-            }
-          )
+      ++ lib.mapAttrsToList (
+        k: v:
+        let
+          val = if builtins.isBool v then (if v then "true" else "false") else toString v;
+        in
+        "gtk-${k}=${val}"
+      ) rawSettings
     )
     + "\n";
+  settingsIniFile = pkgs.writeText "kroma-${cfg.name}-gtk-settings.ini" settingsIniText;
 
-  extraPackages = lib.filter (p: p != null) [
-    t.themePackage
-    cfg.icons.package
-    cfg.cursor.package
-  ];
+  extraPackages = lib.optional (t.themePackage != null) t.themePackage;
 in
 {
   options.kroma.targets.gtk = {
     enable = lib.mkOption {
       type = lib.types.bool;
       default = cfg.autoEnable;
-      description = "Theme GTK3 (adw-gtk3) and GTK4 (libadwaita) via `rum.misc.gtk` or `xdg.config.files`.";
+      description = "Theme GTK3 (adw-gtk3) and GTK4 (libadwaita) via `xdg.config.files` (or merges into `rum.misc.gtk` if you explicitly enabled it).";
     };
 
     themeName = lib.mkOption {
@@ -96,7 +77,7 @@ in
     themePackage = lib.mkOption {
       type = lib.types.nullOr lib.types.package;
       default = pkgs.adw-gtk3;
-      description = "GTK3 theme package to install.";
+      description = "GTK3 theme package to install (automatically nulled when NixOS `kroma.targets.gtk` already installed it).";
     };
 
     extraCss = lib.mkOption {
@@ -106,27 +87,29 @@ in
     };
   };
 
-  config =
-    if hasRumGtk then
-      lib.mkIf (cfg.enable && cfg.palette != null && t.enable) {
-        rum.misc.gtk = {
-          enable = lib.mkDefault true;
-          packages = extraPackages;
-          settings = settingsAttrs;
-          css = {
-            gtk3 = lib.mkDefault gtkCss;
-            gtk4 = lib.mkDefault gtkCss;
-          };
-        };
-      }
-    else
-      lib.mkIf (cfg.enable && cfg.palette != null && t.enable) {
+  config = lib.mkMerge [
+    # Only merge into `rum.misc.gtk` when the user explicitly enabled it.
+    # Auto-enabling `rum.misc.gtk` would export `GTK_THEME=adw-gtk3-dark`, which bypasses
+    # libadwaita's built-in GTK4 stylesheet and breaks `@define-color accent_bg_color`.
+    (lib.optionalAttrs hasRumGtk {
+      rum.misc.gtk = lib.mkIf (cfg.enable && cfg.palette != null && t.enable && useRumGtk) {
         packages = extraPackages;
-        xdg.config.files = {
-          "gtk-3.0/gtk.css".text = lib.mkDefault gtkCss;
-          "gtk-4.0/gtk.css".text = lib.mkDefault gtkCss;
-          "gtk-3.0/settings.ini".text = lib.mkDefault iniLines;
-          "gtk-4.0/settings.ini".text = lib.mkDefault iniLines;
+        settings = lib.mapAttrs (_: lib.mkDefault) rawSettings;
+        css = {
+          gtk3 = lib.mkDefault gtkCss;
+          gtk4 = lib.mkDefault gtkCss;
         };
       };
+    })
+
+    (lib.mkIf (cfg.enable && cfg.palette != null && t.enable && !useRumGtk) {
+      packages = extraPackages;
+      xdg.config.files = {
+        "gtk-3.0/gtk.css".source = lib.mkDefault gtkCssFile;
+        "gtk-4.0/gtk.css".source = lib.mkDefault gtkCssFile;
+        "gtk-3.0/settings.ini".source = lib.mkDefault settingsIniFile;
+        "gtk-4.0/settings.ini".source = lib.mkDefault settingsIniFile;
+      };
+    })
+  ];
 }

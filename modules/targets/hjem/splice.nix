@@ -7,7 +7,7 @@
 let
   cfg = config.kroma;
   t = cfg.targets.splice;
-  hasSplice = options ? splice;
+  hasSplice = options ? splice && options.splice ? vars;
 in
 {
   options.kroma.targets.splice.enable = lib.mkOption {

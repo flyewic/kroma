@@ -33,8 +33,8 @@ in
   options.kroma.targets.noctalia = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = cfg.autoEnable;
-      description = "Install a Noctalia v5 Format 2 custom palette JSON at `$XDG_CONFIG_HOME/noctalia/palettes/<name>.json`.";
+      default = t.manageConfig;
+      description = "Install a Noctalia v5 Format 2 custom palette JSON at `$XDG_CONFIG_HOME/noctalia/palettes/<name>.json`. Opt-in unless `manageConfig = true`, so non-Noctalia desktops stay untouched.";
     };
 
     manageConfig = lib.mkOption {
@@ -73,7 +73,7 @@ in
     (lib.mkIf (cfg.enable && cfg.palette != null && t.enable) {
       xdg.config.files = {
         "noctalia/palettes/${cfg.name}.json" = {
-          type = "copy";
+          type = lib.mkDefault "copy";
           source = lib.mkDefault paletteFile;
         };
       }

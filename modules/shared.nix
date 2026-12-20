@@ -200,19 +200,19 @@ in
 
     opacity = {
       terminal = lib.mkOption {
-        type = lib.types.float;
+        type = lib.types.numbers.between 0 1;
         default = 1.0;
         description = "Terminal background opacity (0.0 to 1.0).";
       };
 
       desktop = lib.mkOption {
-        type = lib.types.float;
+        type = lib.types.numbers.between 0 1;
         default = 1.0;
         description = "Desktop surface opacity (0.0 to 1.0).";
       };
 
       popups = lib.mkOption {
-        type = lib.types.float;
+        type = lib.types.numbers.between 0 1;
         default = 1.0;
         description = "Popup and launcher opacity (0.0 to 1.0).";
       };

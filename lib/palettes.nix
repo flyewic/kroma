@@ -26,6 +26,7 @@
       border = "323238";
       borderSubtle = "242428";
     };
+    ansi.normal.magenta = "d9739f";
   };
 
   catppuccin-mocha = {

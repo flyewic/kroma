@@ -20,7 +20,7 @@ in
 
   config = lib.optionalAttrs hasRum {
     rum.programs.ghostty = lib.mkIf (cfg.enable && cfg.palette != null && t.enable) {
-      themes.${cfg.name} = lib.mkDefault (kromaLib.targets.mkGhosttyTheme cfg.palette);
+      themes.${cfg.name} = lib.mapAttrs (_: lib.mkDefault) (kromaLib.targets.mkGhosttyTheme cfg.palette);
       settings = {
         theme = lib.mkDefault cfg.name;
       }

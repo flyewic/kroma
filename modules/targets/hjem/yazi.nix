@@ -20,7 +20,7 @@ in
 
   config = lib.optionalAttrs hasRum {
     rum.programs.yazi.theme = lib.mkIf (cfg.enable && cfg.palette != null && t.enable) (
-      lib.mkDefault (kromaLib.targets.mkYaziTheme cfg.palette)
+      lib.mapAttrsRecursive (_: lib.mkDefault) (kromaLib.targets.mkYaziTheme cfg.palette)
     );
   };
 }

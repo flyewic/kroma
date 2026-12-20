@@ -10,11 +10,11 @@
 
 @define-color success_color @kroma:semanticWithHash.success@;
 @define-color success_bg_color @kroma:semanticWithHash.success@;
-@define-color success_fg_color @kroma:semanticWithHash.onAccent@;
+@define-color success_fg_color @kroma:semanticWithHash.onSuccess@;
 
 @define-color warning_color @kroma:semanticWithHash.warning@;
 @define-color warning_bg_color @kroma:semanticWithHash.warning@;
-@define-color warning_fg_color @kroma:semanticWithHash.onAccent@;
+@define-color warning_fg_color @kroma:semanticWithHash.onWarning@;
 
 @define-color error_color @kroma:semanticWithHash.error@;
 @define-color error_bg_color @kroma:semanticWithHash.error@;

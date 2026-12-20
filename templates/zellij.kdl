@@ -1,6 +1,6 @@
 // Zellij theme rendered by kroma + nix-splice.
 themes {
-    @kroma:name@ {
+    "@kroma:kdlName@" {
         fg "@kroma:semanticWithHash.fg@"
         bg "@kroma:semanticWithHash.bg@"
         black "@kroma:ansiWithHash.normal.black@"

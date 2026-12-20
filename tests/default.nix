@@ -11,16 +11,60 @@ let
     name = "dark-discord";
   };
 
+  lightScheme = {
+    name = "Sample Light";
+    polarity = "light";
+    base00 = "fbf1c7";
+    base01 = "ebdbb2";
+    base02 = "d5c4a1";
+    base03 = "bdae93";
+    base04 = "665c54";
+    base05 = "3c3836";
+    base06 = "282828";
+    base07 = "1d2021";
+    base08 = "cc241d";
+    base09 = "d65d0e";
+    base0A = "f9e2af"; # bright yellow warning vs dark blue accent
+    base0B = "98971a";
+    base0C = "427b58";
+    base0D = "076678"; # dark blue accent
+    base0E = "8f3f71";
+    base0F = "af3a03";
+  };
+
+  lightPalette = kromaLib.mkPalette { scheme = lightScheme; };
+
   fails = expr: !(builtins.tryEval (builtins.deepSeq expr expr)).success;
 
   stubHjemBase = {
     options = {
+      assertions = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
       packages = lib.mkOption {
         type = lib.types.listOf lib.types.anything;
         default = [ ];
       };
       xdg.config.files = lib.mkOption {
-        type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+        type = lib.types.attrsOf (
+          lib.types.submodule {
+            options = {
+              source = lib.mkOption {
+                type = lib.types.nullOr lib.types.path;
+                default = null;
+              };
+              text = lib.mkOption {
+                type = lib.types.nullOr lib.types.lines;
+                default = null;
+              };
+              type = lib.mkOption {
+                type = lib.types.str;
+                default = "symlink";
+              };
+            };
+          }
+        );
         default = { };
       };
       files = lib.mkOption {
@@ -122,7 +166,67 @@ let
     };
   };
 
-  # Evaluate Hjem without hjem-rum to ensure clean fallback and no missing-option errors.
+  stubNixosBase = {
+    options = {
+      assertions = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
+      console.colors = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+      };
+      environment = {
+        etc = lib.mkOption {
+          type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+          default = { };
+        };
+        systemPackages = lib.mkOption {
+          type = lib.types.listOf lib.types.anything;
+          default = [ ];
+        };
+      };
+      fonts = {
+        packages = lib.mkOption {
+          type = lib.types.listOf lib.types.anything;
+          default = [ ];
+        };
+        fontconfig.defaultFonts = lib.mkOption {
+          type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+          default = { };
+        };
+      };
+      programs.dconf.enable = lib.mkEnableOption "dconf";
+      qt = {
+        enable = lib.mkEnableOption "qt";
+        platformTheme = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+        };
+      };
+      xdg.portal.enable = lib.mkEnableOption "xdg portal";
+      services = {
+        xserver.enable = lib.mkEnableOption "xserver";
+        greetd.enable = lib.mkEnableOption "greetd";
+        displayManager = {
+          enable = lib.mkEnableOption "displayManager";
+          noctalia-greeter = {
+            enable = lib.mkEnableOption "noctalia-greeter";
+            settings.appearance = lib.mkOption {
+              type = lib.types.attrsOf lib.types.anything;
+              default = { };
+            };
+          };
+        };
+      };
+      hjem.extraModules = lib.mkOption {
+        type = lib.types.listOf lib.types.deferredModule;
+        default = [ ];
+      };
+    };
+  };
+
+  # Standalone Hjem without hjem-rum.
   hjemPlainEval = lib.evalModules {
     specialArgs = { inherit pkgs; };
     modules = [
@@ -133,15 +237,18 @@ let
           enable = true;
           name = "dark-discord";
           scheme = kromaLib.palettes.dark-discord;
+          opacity.terminal = 1; # integer opacity must be accepted
           fonts.monospace.name = "JetBrainsMono Nerd Font";
           fonts.sizes.terminal = 13;
+          targets.btop.enable = true;
+          targets.noctalia.enable = true;
           templates.xdgConfigFiles."myapp/config.toml" = ./fixtures/custom.toml;
         };
       }
     ];
   };
 
-  # Evaluate Hjem with hjem-rum + nix-splice stubs and user overrides.
+  # Hjem with hjem-rum + nix-splice + partial overrides + light polarity test.
   hjemRumEval = lib.evalModules {
     specialArgs = { inherit pkgs; };
     modules = [
@@ -154,6 +261,10 @@ let
           enable = true;
           name = "dark-discord";
           scheme = kromaLib.palettes.dark-discord;
+          opacity = {
+            terminal = 0.9;
+            popups = 0.95;
+          };
           fonts = {
             monospace.name = "JetBrainsMono Nerd Font";
             sansSerif.name = "Inter";
@@ -163,78 +274,68 @@ let
         };
         rum.programs.foot = {
           enable = true;
-          # User override must win over kroma's mkDefault.
           settings.main.font = "CustomMono:size=14";
         };
-        rum.programs.ghostty.enable = true;
+        rum.programs.kitty.enable = true;
+        rum.programs.ghostty = {
+          enable = true;
+          # Partial override must keep sibling ghostty theme keys.
+          themes.dark-discord.background = "#000000";
+        };
+        rum.programs.alacritty.enable = true;
         rum.programs.fuzzel.enable = true;
-        rum.programs.kitty.enable = false;
+        rum.programs.yazi = {
+          enable = true;
+          # Partial override must keep sibling yazi theme tables.
+          theme.mgr.cwd.fg = "#ffffff";
+        };
+        rum.programs.zed.enable = true;
       }
     ];
   };
 
-  # Evaluate NixOS module with stubs for NixOS options + hjem + noctalia-greeter.
-  nixosEval = lib.evalModules {
+  # Light polarity Hjem evaluation (foot colors-light + initial-color-theme).
+  hjemLightEval = lib.evalModules {
     specialArgs = { inherit pkgs; };
     modules = [
+      stubHjemBase
+      stubRum
+      self.hjemModules.default
       {
-        options = {
-          assertions = lib.mkOption {
-            type = lib.types.listOf lib.types.anything;
-            default = [ ];
-          };
-          console.colors = lib.mkOption {
-            type = lib.types.listOf lib.types.str;
-            default = [ ];
-          };
-          environment = {
-            etc = lib.mkOption {
-              type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
-              default = { };
-            };
-            systemPackages = lib.mkOption {
-              type = lib.types.listOf lib.types.anything;
-              default = [ ];
-            };
-          };
-          fonts = {
-            packages = lib.mkOption {
-              type = lib.types.listOf lib.types.anything;
-              default = [ ];
-            };
-            fontconfig.defaultFonts = lib.mkOption {
-              type = lib.types.attrsOf (lib.types.listOf lib.types.str);
-              default = { };
-            };
-          };
-          programs.dconf.enable = lib.mkEnableOption "dconf";
-          qt = {
-            enable = lib.mkEnableOption "qt";
-            platformTheme = lib.mkOption {
-              type = lib.types.nullOr lib.types.str;
-              default = null;
-            };
-          };
-          services.displayManager.noctalia-greeter = {
-            enable = lib.mkEnableOption "noctalia-greeter";
-            settings.appearance = lib.mkOption {
-              type = lib.types.attrsOf lib.types.anything;
-              default = { };
-            };
-          };
-          hjem.extraModules = lib.mkOption {
-            type = lib.types.listOf lib.types.anything;
-            default = [ ];
-          };
+        kroma = {
+          enable = true;
+          name = "sample-light";
+          polarity = "light";
+          scheme = lightScheme;
         };
+        rum.programs.foot.enable = true;
       }
+    ];
+  };
+
+  # Graphical NixOS host + end-to-end NixOS -> Hjem bridge evaluation.
+  nixosGraphicalEval = lib.evalModules {
+    specialArgs = { inherit pkgs; };
+    modules = [
+      stubNixosBase
+      stubSplice
       self.nixosModules.default
       {
-        services.displayManager.noctalia-greeter.enable = true;
+        xdg.portal.enable = true;
+        services.displayManager.noctalia-greeter = {
+          enable = true;
+          # Partial override on greeter palette must keep sibling roles.
+          settings.appearance.palette.primary = "#ff0000";
+        };
         kroma = {
           enable = true;
           name = "dark-discord";
           scheme = kromaLib.palettes.dark-discord;
+          semantic = {
+            accent = "5197ed";
+            border = "323238";
+          };
+          ansi.normal.red = "cb7676";
           fonts.monospace = {
             name = "JetBrainsMono Nerd Font";
             package = null;
@@ -244,9 +345,53 @@ let
       }
     ];
   };
+
+  # Feed the real forwarded `hjem.extraModules` into a Hjem eval with a partial per-user semantic override.
+  bridgedHjemEval = lib.evalModules {
+    specialArgs = { inherit pkgs; };
+    modules = [
+      stubHjemBase
+      stubRum
+      stubSplice
+    ]
+    ++ nixosGraphicalEval.config.hjem.extraModules
+    ++ [
+      {
+        kroma.semantic.border = "abcdef";
+      }
+    ];
+  };
+
+  # Headless NixOS host (no portal/xserver/displayManager): gtk and qt must stay off.
+  nixosHeadlessEval = lib.evalModules {
+    specialArgs = { inherit pkgs; };
+    modules = [
+      stubNixosBase
+      self.nixosModules.default
+      {
+        kroma = {
+          enable = true;
+          name = "dark-discord";
+          scheme = kromaLib.palettes.dark-discord;
+        };
+      }
+    ];
+  };
+
+  # Disabled kroma on NixOS must not inject hjem.extraModules.
+  nixosDisabledEval = lib.evalModules {
+    specialArgs = { inherit pkgs; };
+    modules = [
+      stubNixosBase
+      self.nixosModules.default
+      {
+        kroma.enable = false;
+      }
+    ];
+  };
 in
 lib.runTests {
-  testColorHelpers = {
+  testColorHelpersAndLuminanceAccuracy = {
     expr = {
       norm = kromaLib.normalizeHex "#AbC";
       rgb = kromaLib.hexToRgb "#1a1a1e";
@@ -262,6 +407,12 @@ lib.runTests {
         dark = "121214";
         light = "ffffff";
       };
+      # Exact WCAG contrast on #7e7e7e is 5.17:1 (black) vs 4.06:1 (white): must pick black.
+      onMidGray = kromaLib.pickOnColor {
+        bg = "7e7e7e";
+        dark = "000000";
+        light = "ffffff";
+      };
       invalidFails = fails (kromaLib.normalizeHex "zzzzzz");
     };
     expected = {
@@ -275,6 +426,7 @@ lib.runTests {
       mixed = "808080";
       alpha = "ff";
       onBlue = "121214";
+      onMidGray = "000000";
       invalidFails = true;
     };
   };
@@ -294,65 +446,92 @@ lib.runTests {
     };
   };
 
-  testDarkDiscordElevation = {
-    expr = {
-      surface = darkDiscord.semantic.surface;
-      surfaceContainer = darkDiscord.semantic.surfaceContainer;
-      surfaceContainerLow = darkDiscord.semantic.surfaceContainerLow;
-      border = darkDiscord.semantic.border;
-    };
+  testPalettePolarityContrastAndOverrides = {
+    expr =
+      let
+        overridden = kromaLib.mkPalette {
+          scheme = kromaLib.palettes.dark-discord;
+          # Override accent to near-black; onAccent must recompute to light.
+          semantic.accent = "18181b";
+        };
+        tokyo = kromaLib.mkPalette { scheme = kromaLib.palettes.tokyo-night; };
+      in
+      {
+        lightPolarityAuto = lightPalette.polarity;
+        # Light scheme has dark blue accent (needs light text) and bright yellow warning (needs dark text).
+        lightOnAccent = lightPalette.semantic.onAccent;
+        lightOnWarning = lightPalette.semantic.onWarning;
+        recomputedOnAccent = overridden.semantic.onAccent;
+        tokyoNormalMagenta = tokyo.ansi.normal.magenta;
+        darkDiscordNormalMagenta = darkDiscord.ansi.normal.magenta;
+      };
     expected = {
-      surface = "1a1a1e";
-      surfaceContainer = "242428";
-      surfaceContainerLow = "121214";
-      border = "323238";
+      lightPolarityAuto = "light";
+      lightOnAccent = "fbf1c7";
+      lightOnWarning = "1d2021";
+      recomputedOnAccent = "ffffff";
+      tokyoNormalMagenta = "bb9af7";
+      darkDiscordNormalMagenta = "d9739f";
     };
   };
 
-  testNoctaliaFormat2Palette = {
+  testTemplatesAndZellijQuoting = {
+    expr =
+      let
+        gtkCss = kromaLib.targets.mkGtkCss { palette = lightPalette; };
+        zellij = kromaLib.targets.mkZellijTheme {
+          palette = darkDiscord;
+          name = "Dark Discord";
+        };
+        qtVarsLight = kromaLib.mkTemplateVars { palette = lightPalette; };
+        lum = kromaLib.relativeLuminance;
+      in
+      {
+        gtkHasOnWarning = lib.hasInfix "@define-color warning_fg_color #1d2021;" gtkCss;
+        gtkHasOnAccent = lib.hasInfix "@define-color accent_fg_color #fbf1c7;" gtkCss;
+        zellijQuoted = lib.hasInfix ''"Dark Discord" {'' zellij;
+        # Qt light 3D bevels must satisfy Light > Midlight > Mid > Dark in luminance.
+        qtLightBevelMonotonic =
+          lum qtVarsLight.qtBevel.light > lum qtVarsLight.qtBevel.midlight
+          && lum qtVarsLight.qtBevel.midlight > lum qtVarsLight.qtBevel.mid
+          && lum qtVarsLight.qtBevel.mid > lum qtVarsLight.qtBevel.dark;
+      };
+    expected = {
+      gtkHasOnWarning = true;
+      gtkHasOnAccent = true;
+      zellijQuoted = true;
+      qtLightBevelMonotonic = true;
+    };
+  };
+
+  testNoctaliaAndGreeterSchemas = {
     expr =
       let
         p = kromaLib.targets.mkNoctaliaPalette darkDiscord;
+        g = kromaLib.targets.mkNoctaliaGreeterPalette darkDiscord;
       in
       {
         inherit (p) version base;
         surface = p.dark.surface;
         surface_container = p.dark.surface_container;
-        on_surface = p.dark.on_surface;
         hasTerminal = p.dark ? terminal && p.light ? terminal;
-        termBg = p.dark.terminal.background;
+        greeterSurfaceVariant = g.surface_variant;
+        greeterOutline = g.outline;
+        greeterShadow = g.shadow;
       };
     expected = {
       version = 2;
       base = "dark-discord";
       surface = "#1a1a1e";
       surface_container = "#242428";
-      on_surface = "#c8c7c7";
       hasTerminal = true;
-      termBg = "#1a1a1e";
+      greeterSurfaceVariant = "#242428";
+      greeterOutline = "#323238";
+      greeterShadow = "#000000";
     };
   };
 
-  testNoctaliaGreeterSchema = {
-    expr =
-      let
-        p = kromaLib.targets.mkNoctaliaGreeterPalette darkDiscord;
-      in
-      {
-        surface = p.surface;
-        surface_variant = p.surface_variant;
-        outline = p.outline;
-        shadow = p.shadow;
-      };
-    expected = {
-      surface = "#1a1a1e";
-      surface_variant = "#242428";
-      outline = "#323238";
-      shadow = "#000000";
-    };
-  };
-
-  testHjemWithoutRumFallback = {
+  testHjemPlainAndTemplates = {
     expr = {
       hasGtkCss = hjemPlainEval.config.xdg.config.files ? "gtk-3.0/gtk.css";
       hasGtk4Css = hjemPlainEval.config.xdg.config.files ? "gtk-4.0/gtk.css";
@@ -361,7 +540,7 @@ lib.runTests {
       hasNoctaliaPalette = hjemPlainEval.config.xdg.config.files ? "noctalia/palettes/dark-discord.json";
       hasNoctaliaConfig = hjemPlainEval.config.xdg.config.files ? "noctalia/config.toml";
       hasBtop = hjemPlainEval.config.xdg.config.files ? "btop/themes/dark-discord.theme";
-      customSplice = hjemPlainEval.config.xdg.config.files."myapp/config.toml".text;
+      customSplice = hjemPlainEval.config.xdg.config.files."myapp/config.toml".source.text;
     };
     expected = {
       hasGtkCss = true;
@@ -380,60 +559,110 @@ lib.runTests {
     };
   };
 
-  testHjemWithRumAndSplice = {
+  testHjemWithRumTargetsAndPartialOverrides = {
     expr = {
-      gtkEnabled = hjemRumEval.config.rum.misc.gtk.enable;
-      gtkTheme = hjemRumEval.config.rum.misc.gtk.settings.theme-name;
+      # GTK does NOT auto-enable rum.misc.gtk (avoids GTK_THEME overriding libadwaita).
+      rumGtkNotForced = !hjemRumEval.config.rum.misc.gtk.enable;
+      directGtkWritten = hjemRumEval.config.xdg.config.files ? "gtk-4.0/gtk.css";
       footBg = hjemRumEval.config.rum.programs.foot.settings.colors-dark.background;
+      footInitial = hjemRumEval.config.rum.programs.foot.settings.main.initial-color-theme;
       footFont = hjemRumEval.config.rum.programs.foot.settings.main.font;
-      ghosttyTheme = hjemRumEval.config.rum.programs.ghostty.settings.theme;
-      ghosttyHasPalette = hjemRumEval.config.rum.programs.ghostty.themes ? "dark-discord";
+      footAlpha = hjemRumEval.config.rum.programs.foot.settings.colors-dark.alpha;
+      kittyBg = hjemRumEval.config.rum.programs.kitty.settings.background;
+      ghosttyBgOverride = hjemRumEval.config.rum.programs.ghostty.themes.dark-discord.background;
+      ghosttySiblingKept = hjemRumEval.config.rum.programs.ghostty.themes.dark-discord.foreground;
+      alacrittyBg = hjemRumEval.config.rum.programs.alacritty.settings.colors.primary.background;
       fuzzelBorder = hjemRumEval.config.rum.programs.fuzzel.settings.colors.border;
-      kittyUntouched = hjemRumEval.config.rum.programs.kitty.settings == { };
+      # Yazi partial override keeps sibling tables and uses Yazi 26+ tabs/indicator keys.
+      yaziCwdOverride = hjemRumEval.config.rum.programs.yazi.theme.mgr.cwd.fg;
+      yaziHasTabs = hjemRumEval.config.rum.programs.yazi.theme ? tabs;
+      yaziHasIndicator = hjemRumEval.config.rum.programs.yazi.theme ? indicator;
+      yaziDroppedOldHovered = !(hjemRumEval.config.rum.programs.yazi.theme.mgr ? hovered);
+      zedHasTheme = hjemRumEval.config.rum.programs.zed.themes ? "dark-discord";
       noctaliaConfigManaged = hjemRumEval.config.xdg.config.files ? "noctalia/config.toml";
       spliceAccent = hjemRumEval.config.splice.vars.kroma.semanticWithHash.accent;
     };
     expected = {
-      gtkEnabled = true;
-      gtkTheme = "adw-gtk3-dark";
+      rumGtkNotForced = true;
+      directGtkWritten = true;
       footBg = "1a1a1e";
+      footInitial = "dark";
       footFont = "CustomMono:size=14";
-      ghosttyTheme = "dark-discord";
-      ghosttyHasPalette = true;
+      footAlpha = 0.9;
+      kittyBg = "#1a1a1e";
+      ghosttyBgOverride = "#000000";
+      ghosttySiblingKept = "#c8c7c7";
+      alacrittyBg = "#1a1a1e";
       fuzzelBorder = "5197edff";
-      kittyUntouched = true;
+      yaziCwdOverride = "#ffffff";
+      yaziHasTabs = true;
+      yaziHasIndicator = true;
+      yaziDroppedOldHovered = true;
+      zedHasTheme = true;
       noctaliaConfigManaged = true;
       spliceAccent = "#5197ed";
     };
   };
 
-  testNixosModuleEvaluation = {
+  testLightPolarityFootAndGtk = {
     expr = {
-      consoleCount = builtins.length nixosEval.config.console.colors;
-      dconf = nixosEval.config.programs.dconf.enable;
-      qtPlatform = nixosEval.config.qt.platformTheme;
-      monoFont = nixosEval.config.fonts.fontconfig.defaultFonts.monospace;
-      greeterScheme =
-        nixosEval.config.services.displayManager.noctalia-greeter.settings.appearance.scheme;
-      greeterSurfaceVariant =
-        nixosEval.config.services.displayManager.noctalia-greeter.settings.appearance.palette.surface_variant;
-      hjemBridgeCount = builtins.length nixosEval.config.hjem.extraModules;
-      etcRendered = nixosEval.config.environment.etc."kroma-test.toml".text;
+      footInitial = hjemLightEval.config.rum.programs.foot.settings.main.initial-color-theme;
+      footLightBg = hjemLightEval.config.rum.programs.foot.settings.colors-light.background;
+      gtkSettings = hjemLightEval.config.xdg.config.files."gtk-3.0/settings.ini".source.text;
+    };
+    expected = {
+      footInitial = "light";
+      footLightBg = "fbf1c7";
+      gtkSettings = ''
+        [Settings]
+        gtk-application-prefer-dark-theme=false
+        gtk-theme-name=adw-gtk3
+      '';
+    };
+  };
+
+  testNixosGraphicalHeadlessDisabledAndBridge = {
+    expr = {
+      consoleCount = builtins.length nixosGraphicalEval.config.console.colors;
+      dconfGraphical = nixosGraphicalEval.config.programs.dconf.enable;
+      qtGraphical = nixosGraphicalEval.config.qt.enable;
+      greeterPrimaryOverride =
+        nixosGraphicalEval.config.services.displayManager.noctalia-greeter.settings.appearance.palette.primary;
+      greeterSiblingKept =
+        nixosGraphicalEval.config.services.displayManager.noctalia-greeter.settings.appearance.palette.surface_variant;
+      etcRendered = nixosGraphicalEval.config.environment.etc."kroma-test.toml".source.text;
+      # End-to-end bridge: user override on `semantic.border` must keep NixOS `semantic.accent` and `ansi.normal.red`.
+      bridgedBorder = bridgedHjemEval.config.kroma.palette.semantic.border;
+      bridgedAccentKept = bridgedHjemEval.config.kroma.palette.semantic.accent;
+      bridgedAnsiKept = bridgedHjemEval.config.kroma.palette.ansi.normal.red;
+      bridgedThemePkgDeduped = bridgedHjemEval.config.kroma.targets.gtk.themePackage == null;
+      # Headless host must not enable GTK/Qt.
+      headlessGtkOff = !nixosHeadlessEval.config.kroma.targets.gtk.enable;
+      headlessQtOff = !nixosHeadlessEval.config.kroma.targets.qt.enable;
+      headlessDconfOff = !nixosHeadlessEval.config.programs.dconf.enable;
+      # Disabled kroma must not inject hjem.extraModules.
+      disabledBridgeEmpty = nixosDisabledEval.config.hjem.extraModules == [ ];
     };
     expected = {
       consoleCount = 16;
-      dconf = true;
-      qtPlatform = "qt5ct";
-      monoFont = [ "JetBrainsMono Nerd Font" ];
-      greeterScheme = "Synced";
-      greeterSurfaceVariant = "#242428";
-      hjemBridgeCount = 2;
+      dconfGraphical = true;
+      qtGraphical = true;
+      greeterPrimaryOverride = "#ff0000";
+      greeterSiblingKept = "#242428";
       etcRendered = ''
         [colors]
         accent = "#5197ed"
         background = "#1a1a1e"
         mode = "dark"
       '';
+      bridgedBorder = "abcdef";
+      bridgedAccentKept = "5197ed";
+      bridgedAnsiKept = "cb7676";
+      bridgedThemePkgDeduped = true;
+      headlessGtkOff = true;
+      headlessQtOff = true;
+      headlessDconfOff = true;
+      disabledBridgeEmpty = true;
     };
   };
 }

@@ -30,7 +30,7 @@ in
           {
             scheme = lib.mkDefault "Synced";
             theme_mode = lib.mkDefault cfg.polarity;
-            palette = lib.mkDefault (kromaLib.targets.mkNoctaliaGreeterPalette cfg.palette);
+            palette = lib.mapAttrs (_: lib.mkDefault) (kromaLib.targets.mkNoctaliaGreeterPalette cfg.palette);
           }
           // lib.optionalAttrs (fontName != null) {
             font_family = lib.mkDefault fontName;

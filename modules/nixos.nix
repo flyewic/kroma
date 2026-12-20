@@ -3,45 +3,26 @@
   config,
   lib,
   options,
+  pkgs,
   ...
 }:
 let
   cfg = config.kroma;
   hjemModule = import ./hjem.nix { inherit kromaLib spliceLib; };
+  tpl = import ./_templates.nix { inherit spliceLib lib; };
 
-  renderTemplateEntries =
-    entries:
-    lib.mapAttrs (
-      _: entry:
-      let
-        src = if builtins.isAttrs entry then entry.source else entry;
-        extraVars = if builtins.isAttrs entry then entry.vars or { } else { };
-      in
-      {
-        text = if extraVars == { } then cfg.renderFile src else cfg.renderFileWith extraVars src;
-      }
-    ) entries;
-
-  templateEntryType = lib.types.coercedTo lib.types.path (source: { inherit source; }) (
-    lib.types.submodule {
-      options = {
-        source = lib.mkOption {
-          type = lib.types.path;
-          description = "Path to a `@kroma:` template file.";
-        };
-        vars = lib.mkOption {
-          type = lib.types.attrsOf lib.types.anything;
-          default = { };
-          description = "Extra variables merged over `config.kroma.vars`.";
-        };
-      };
-    }
-  );
+  hasHjem = options ? hjem && options.hjem ? extraModules;
+  hasSplice = options ? splice && options.splice ? vars;
 
   forwardFont = f: {
     name = lib.mkDefault f.name;
     package = lib.mkDefault f.package;
   };
+
+  extraPackages = lib.filter (p: p != null) [
+    cfg.cursor.package
+    cfg.icons.package
+  ];
 in
 {
   key = "kroma-nixos";
@@ -59,13 +40,27 @@ in
     hjemIntegration.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Automatically inject `kroma.hjemModules.default` and forward system `kroma` settings into `hjem.extraModules` when Hjem is loaded.";
+      description = "Automatically inject `kroma.hjemModules.default` and forward system `kroma` settings into `hjem.extraModules` when Hjem is loaded and `kroma.enable` is true.";
     };
 
-    templates.etc = lib.mkOption {
-      type = lib.types.attrsOf templateEntryType;
-      default = { };
-      description = "Template files using `@kroma:` markers rendered into `environment.etc.<name>.text`.";
+    targets.splice.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = cfg.autoEnable && hasSplice;
+      description = "Expose `config.kroma.vars` as `splice.vars.kroma` when `nix-splice` is loaded on NixOS.";
+    };
+
+    templates = {
+      etc = lib.mkOption {
+        type = lib.types.attrsOf tpl.templateEntryType;
+        default = { };
+        description = "Template files using `@kroma:` markers rendered into `environment.etc.<name>.source`.";
+      };
+
+      etcDirs = lib.mkOption {
+        type = lib.types.attrsOf tpl.dirEntryType;
+        default = { };
+        description = "Template directories using `@kroma:` markers recursively rendered into `environment.etc`.";
+      };
     };
   };
 
@@ -79,16 +74,28 @@ in
       ];
     }
 
-    (lib.mkIf (cfg.enable && cfg.palette != null && cfg.templates.etc != { }) {
-      environment.etc = renderTemplateEntries cfg.templates.etc;
+    (lib.mkIf (cfg.enable && extraPackages != [ ]) {
+      environment.systemPackages = extraPackages;
     })
 
-    (lib.optionalAttrs (options ? splice) {
-      splice.vars.kroma = lib.mkIf (cfg.enable && cfg.palette != null) (lib.mkDefault cfg.vars);
+    (lib.mkIf
+      (cfg.enable && cfg.palette != null && (cfg.templates.etc != { } || cfg.templates.etcDirs != { }))
+      {
+        environment.etc = lib.mkMerge (
+          (tpl.renderDirEntries pkgs cfg cfg.templates.etcDirs)
+          ++ [ (tpl.renderFileEntries pkgs cfg cfg.templates.etc) ]
+        );
+      }
+    )
+
+    (lib.optionalAttrs hasSplice {
+      splice.vars.kroma = lib.mkIf (cfg.enable && cfg.palette != null && cfg.targets.splice.enable) (
+        lib.mkDefault cfg.vars
+      );
     })
 
-    (lib.optionalAttrs (options ? hjem) {
-      hjem.extraModules = lib.mkIf cfg.hjemIntegration.enable [
+    (lib.optionalAttrs hasHjem {
+      hjem.extraModules = lib.mkIf (cfg.enable && cfg.hjemIntegration.enable) [
         hjemModule
         {
           kroma = {
@@ -97,10 +104,10 @@ in
             name = lib.mkDefault cfg.name;
             polarity = lib.mkDefault cfg.polarity;
             scheme = lib.mkDefault cfg.scheme;
-            semantic = lib.mkDefault cfg.semantic;
+            semantic = lib.mapAttrs (_: lib.mkDefault) cfg.semantic;
             ansi = {
-              normal = lib.mkDefault cfg.ansi.normal;
-              bright = lib.mkDefault cfg.ansi.bright;
+              normal = lib.mapAttrs (_: lib.mkDefault) cfg.ansi.normal;
+              bright = lib.mapAttrs (_: lib.mkDefault) cfg.ansi.bright;
             };
             fonts = {
               monospace = forwardFont cfg.fonts.monospace;
@@ -129,6 +136,15 @@ in
               desktop = lib.mkDefault cfg.opacity.desktop;
               popups = lib.mkDefault cfg.opacity.popups;
             };
+            # Mirror graphical toolkit auto-enable decisions and avoid duplicating system packages in Hjem.
+            targets = {
+              gtk = {
+                enable = lib.mkDefault cfg.targets.gtk.enable;
+                themePackage = lib.mkDefault (if cfg.targets.gtk.enable then null else pkgs.adw-gtk3);
+              };
+              qt.enable = lib.mkDefault cfg.targets.qt.enable;
+            };
+            installPackages = lib.mkDefault false;
           };
         }
       ];

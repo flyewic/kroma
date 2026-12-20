@@ -14,9 +14,11 @@ let
     }:
     let
       isDark = palette.polarity == "dark";
+      s = palette.semantic;
+      kdlName = builtins.replaceStrings [ "\\" "\"" ] [ "\\\\" "\\\"" ] name;
     in
     {
-      inherit name;
+      inherit name kdlName;
       inherit (palette)
         polarity
         base00
@@ -50,6 +52,22 @@ let
         shade = if isDark then "rgba(0, 0, 0, 0.36)" else "rgba(0, 0, 0, 0.07)";
         shadeDarker = if isDark then "rgba(0, 0, 0, 0.52)" else "rgba(0, 0, 0, 0.14)";
       };
+      # Polarity-aware 3D bevel ramp satisfying Light > Midlight > Button > Mid > Dark in luminance.
+      qtBevel =
+        if isDark then
+          {
+            light = s.border;
+            midlight = s.surfaceElevated;
+            mid = s.borderSubtle;
+            dark = s.surfaceContainerLow;
+          }
+        else
+          {
+            light = s.surface;
+            midlight = s.surfaceContainerLow;
+            mid = s.surfaceElevated;
+            dark = s.border;
+          };
       fonts = {
         monospace = fonts.monospace.name or "monospace";
         sansSerif = fonts.sansSerif.name or "sans-serif";
@@ -322,13 +340,6 @@ let
     {
       mgr = {
         cwd.fg = s.secondary;
-        hovered = {
-          fg = s.fgBrightest;
-          bg = s.selectionBg;
-        };
-        preview_hovered = {
-          underline = true;
-        };
         find_keyword = {
           fg = s.warning;
           bold = true;
@@ -350,15 +361,30 @@ let
           fg = s.accent;
           bg = s.accent;
         };
-        tab_active = {
+        border_style.fg = s.border;
+      };
+      tabs = {
+        active = {
           fg = s.onAccent;
           bg = s.accent;
         };
-        tab_inactive = {
+        inactive = {
           fg = s.fgMuted;
           bg = s.surfaceContainer;
         };
-        border_style.fg = s.border;
+      };
+      indicator = {
+        current = {
+          fg = s.fgBrightest;
+          bg = s.selectionBg;
+        };
+        parent = {
+          fg = s.fgBright;
+          bg = s.surfaceContainer;
+        };
+        preview = {
+          underline = true;
+        };
       };
       mode = {
         normal_main = {

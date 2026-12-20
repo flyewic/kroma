@@ -100,16 +100,17 @@ in
 **NixOS (`nixosModules.default`)**:
 - `console` (`console.colors`)
 - `fontconfig` (`fonts.packages` + `fonts.fontconfig.defaultFonts`)
-- `gtk` (`programs.dconf` + `adw-gtk3`)
-- `qt` (`qt.enable`, `qt.platformTheme = "qt5ct"`, `qt5ct` + `qt6ct`)
+- `gtk` (`programs.dconf` + `adw-gtk3`, auto-enabled on graphical hosts)
+- `qt` (`qt.enable`, `qt.platformTheme = "qt5ct"` which also enables `qt6ct`, auto-enabled on graphical hosts)
 - `noctalia-greeter` (auto-enabled when `services.displayManager.noctalia-greeter.enable`)
+- `splice` (auto-populates `splice.vars.kroma` when `nix-splice` is loaded)
 
 **Hjem (`hjemModules.default`)**:
-- `gtk` (GTK3 `adw-gtk3` + GTK4 libadwaita CSS via `rum.misc.gtk` or `xdg.config.files`)
+- `gtk` (GTK3 `adw-gtk3` + GTK4 libadwaita CSS via `xdg.config.files`, or merges into `rum.misc.gtk` if explicitly enabled)
 - `qt` (`qt5ct` + `qt6ct` configs and 21-role Fusion QPalette color schemes)
-- `noctalia` (Noctalia v5 Format 2 custom palette JSON; opt-in `manageConfig`)
+- `noctalia` (Noctalia v5 Format 2 custom palette JSON; opt-in via `enable = true` or `manageConfig = true`)
 - `foot`, `kitty`, `ghostty`, `alacritty`, `fuzzel`, `yazi`, `zed` (auto-enabled when `rum.programs.<name>.enable`)
-- `btop` (`$XDG_CONFIG_HOME/btop/themes/<name>.theme`)
+- `btop` (`$XDG_CONFIG_HOME/btop/themes/<name>.theme`; opt-in via `enable = true`)
 - `splice` (auto-populates `splice.vars.kroma` when `nix-splice` is loaded)
 
 ## Built-in palettes

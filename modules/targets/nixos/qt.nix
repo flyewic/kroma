@@ -1,19 +1,36 @@
 {
   config,
   lib,
-  pkgs,
+  options,
   ...
 }:
 let
   cfg = config.kroma;
   t = cfg.targets.qt;
+
+  isGraphical =
+    (options ? xdg && options.xdg ? portal && config.xdg.portal.enable)
+    || (options ? services && options.services ? xserver && config.services.xserver.enable)
+    || (
+      options ? services
+      && options.services ? displayManager
+      && options.services.displayManager ? enable
+      && config.services.displayManager.enable
+    )
+    || (
+      options ? services
+      && options.services ? displayManager
+      && options.services.displayManager ? noctalia-greeter
+      && config.services.displayManager.noctalia-greeter.enable
+    )
+    || (options ? services && options.services ? greetd && config.services.greetd.enable);
 in
 {
   options.kroma.targets.qt = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = cfg.autoEnable;
-      description = "Configure NixOS Qt platform theme (`qt5ct`/`qt6ct`) so Hjem Qt palettes apply.";
+      default = cfg.autoEnable && isGraphical;
+      description = "Configure NixOS Qt platform theme (`qt5ct`, which also installs `qt6ct`) on graphical hosts.";
     };
 
     platformTheme = lib.mkOption {
@@ -28,10 +45,5 @@ in
       enable = lib.mkDefault true;
       platformTheme = lib.mkDefault t.platformTheme;
     };
-
-    environment.systemPackages = lib.optionals (t.platformTheme == "qt5ct") [
-      pkgs.libsForQt5.qt5ct
-      pkgs.qt6Packages.qt6ct
-    ];
   };
 }

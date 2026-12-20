@@ -50,6 +50,8 @@ let
       )
     )
     + "\n";
+
+  qtctConfFile = pkgs.writeText "kroma-${cfg.name}-qtct-settings.conf" qtctConf;
 in
 {
   options.kroma.targets.qt = {
@@ -80,8 +82,8 @@ in
 
   config = lib.mkIf (cfg.enable && cfg.palette != null && t.enable) {
     xdg.config.files = {
-      "qt5ct/qt5ct.conf".text = lib.mkDefault qtctConf;
-      "qt6ct/qt6ct.conf".text = lib.mkDefault qtctConf;
+      "qt5ct/qt5ct.conf".source = lib.mkDefault qtctConfFile;
+      "qt6ct/qt6ct.conf".source = lib.mkDefault qtctConfFile;
       "qt5ct/colors/${cfg.name}.conf".source = lib.mkDefault colorsFile;
       "qt6ct/colors/${cfg.name}.conf".source = lib.mkDefault colorsFile;
     };
