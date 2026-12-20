@@ -238,6 +238,97 @@ let
         type = lib.types.listOf lib.types.deferredModule;
         default = [ ];
       };
+      home-manager.sharedModules = lib.mkOption {
+        type = lib.types.listOf lib.types.deferredModule;
+        default = [ ];
+      };
+    };
+  };
+
+  stubHomeManager = {
+    options = {
+      assertions = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
+      home = {
+        packages = lib.mkOption {
+          type = lib.types.listOf lib.types.anything;
+          default = [ ];
+        };
+        file = lib.mkOption {
+          type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+          default = { };
+        };
+      };
+      xdg = {
+        configFile = lib.mkOption {
+          type = lib.types.attrsOf (
+            lib.types.submodule {
+              options = {
+                source = lib.mkOption {
+                  type = lib.types.nullOr lib.types.path;
+                  default = null;
+                };
+                text = lib.mkOption {
+                  type = lib.types.nullOr lib.types.lines;
+                  default = null;
+                };
+              };
+            }
+          );
+          default = { };
+        };
+        dataFile = lib.mkOption {
+          type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+          default = { };
+        };
+      };
+      programs = {
+        foot = {
+          enable = lib.mkEnableOption "foot";
+          settings = lib.mkOption {
+            type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+            default = { };
+          };
+        };
+        ghostty = {
+          enable = lib.mkEnableOption "ghostty";
+          themes = lib.mkOption {
+            type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+            default = { };
+          };
+          settings = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+        };
+        starship = {
+          enable = lib.mkEnableOption "starship";
+          settings = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+        };
+        yazi = {
+          enable = lib.mkEnableOption "yazi";
+          theme = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+        };
+        zed-editor = {
+          enable = lib.mkEnableOption "zed-editor";
+          themes = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+          userSettings = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+        };
+      };
     };
   };
 
@@ -378,6 +469,35 @@ let
     ++ [
       {
         kroma.semantic.border = "abcdef";
+      }
+    ];
+  };
+
+  # End-to-end NixOS -> Home Manager bridge evaluation.
+  bridgedHmEval = lib.evalModules {
+    specialArgs = { inherit pkgs; };
+    modules = [
+      stubHomeManager
+      stubSplice
+    ]
+    ++ nixosGraphicalEval.config.home-manager.sharedModules
+    ++ [
+      {
+        kroma = {
+          semantic.border = "fedcba";
+          targets = {
+            luciole.enable = true;
+            umbriel.enable = true;
+            noctalia.manageConfig = true;
+            btop.enable = true;
+          };
+          templates.xdgConfigFiles."hm-custom.toml" = ./fixtures/custom.toml;
+        };
+        programs.foot.enable = true;
+        programs.ghostty.enable = true;
+        programs.starship.enable = true;
+        programs.yazi.enable = true;
+        programs.zed-editor.enable = true;
       }
     ];
   };
@@ -681,6 +801,7 @@ lib.runTests {
       headlessDconfOff = !nixosHeadlessEval.config.programs.dconf.enable;
       # Disabled kroma must not inject hjem.extraModules.
       disabledBridgeEmpty = nixosDisabledEval.config.hjem.extraModules == [ ];
+      disabledHmBridgeEmpty = nixosDisabledEval.config.home-manager.sharedModules == [ ];
     };
     expected = {
       consoleCount = 16;
@@ -702,6 +823,51 @@ lib.runTests {
       headlessQtOff = true;
       headlessDconfOff = true;
       disabledBridgeEmpty = true;
+      disabledHmBridgeEmpty = true;
+    };
+  };
+
+  testHomeManagerBridgeAndTargets = {
+    expr = {
+      border = bridgedHmEval.config.kroma.palette.semantic.border;
+      accentKept = bridgedHmEval.config.kroma.palette.semantic.accent;
+      hasGtk4 = bridgedHmEval.config.xdg.configFile ? "gtk-4.0/gtk.css";
+      hasQt6 = bridgedHmEval.config.xdg.configFile ? "qt6ct/qt6ct.conf";
+      hasKde = bridgedHmEval.config.xdg.dataFile ? "color-schemes/dark-discord.colors";
+      hasLuciole = bridgedHmEval.config.xdg.configFile ? "luciole/colors.toml";
+      hasUmbriel = bridgedHmEval.config.xdg.configFile ? "umbriel/kroma.toml";
+      hasNoctaliaConfig = bridgedHmEval.config.xdg.configFile ? "noctalia/config.toml";
+      hasBtop = bridgedHmEval.config.xdg.configFile ? "btop/themes/dark-discord.theme";
+      footBg = bridgedHmEval.config.programs.foot.settings.colors-dark.background;
+      ghosttyTheme = bridgedHmEval.config.programs.ghostty.settings.theme;
+      starshipPalette = bridgedHmEval.config.programs.starship.settings.palette;
+      yaziHasTabs = bridgedHmEval.config.programs.yazi.theme ? tabs;
+      zedHasTheme = bridgedHmEval.config.programs.zed-editor.themes ? "dark-discord";
+      spliceAccent = bridgedHmEval.config.splice.vars.kroma.semanticWithHash.accent;
+      templateRendered = bridgedHmEval.config.xdg.configFile."hm-custom.toml".source.text;
+    };
+    expected = {
+      border = "fedcba";
+      accentKept = "5197ed";
+      hasGtk4 = true;
+      hasQt6 = true;
+      hasKde = true;
+      hasLuciole = true;
+      hasUmbriel = true;
+      hasNoctaliaConfig = true;
+      hasBtop = true;
+      footBg = "1a1a1e";
+      ghosttyTheme = "dark-discord";
+      starshipPalette = "dark_discord";
+      yaziHasTabs = true;
+      zedHasTheme = true;
+      spliceAccent = "#5197ed";
+      templateRendered = ''
+        [colors]
+        accent = "#5197ed"
+        background = "#1a1a1e"
+        mode = "dark"
+      '';
     };
   };
 }

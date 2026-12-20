@@ -19,6 +19,7 @@
       inherit (nixpkgs) lib;
       spliceLib = nix-splice.lib;
       kromaLib = import ./lib { inherit lib spliceLib; };
+      homeManagerModule = import ./modules/home-manager.nix { inherit kromaLib spliceLib; };
 
       systems = [
         "x86_64-linux"
@@ -32,6 +33,8 @@
 
       nixosModules.default = import ./modules/nixos.nix { inherit kromaLib spliceLib; };
       hjemModules.default = import ./modules/hjem.nix { inherit kromaLib spliceLib; };
+      homeManagerModules.default = homeManagerModule;
+      homeModules.default = homeManagerModule;
 
       checks = forAllSystems (
         system:

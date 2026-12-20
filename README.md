@@ -1,11 +1,11 @@
 # kroma
 
-Declarative, composable theming for NixOS, [Hjem](https://github.com/feel-co/hjem), and [hjem-rum](https://github.com/snugnug/hjem-rum), powered by [nix-splice](https://github.com/flyewic/nix-splice).
+Declarative, composable theming for NixOS, [Hjem](https://github.com/feel-co/hjem) (+ [hjem-rum](https://github.com/snugnug/hjem-rum)), and [Home Manager](https://github.com/nix-community/home-manager), powered by [nix-splice](https://github.com/flyewic/nix-splice).
 
 ## Why kroma
 
-- **Hjem + hjem-rum native**: merges into `rum.programs.*` and `rum.misc.gtk` with `lib.mkDefault`, and falls back cleanly to `xdg.config.files` when `hjem-rum` isn't loaded.
-- **Zero Home Manager required**: system config (`nixosModules.default`) automatically forwards your theme to every Hjem user via `hjem.extraModules`, with per-user overrides.
+- **Hjem + hjem-rum first, Home Manager supported too**: ships `nixosModules.default`, `hjemModules.default`, and `homeManagerModules.default` (`homeModules.default`).
+- **Automatic NixOS forwarding**: `nixosModules.default` automatically forwards your theme into `hjem.extraModules` (if Hjem is loaded) and/or `home-manager.sharedModules` (if Home Manager is loaded), with per-user overrides.
 - **Base16 + semantic roles**: accepts any Base16 attrset or `.yaml` file (parsed in pure Nix, no IFD), derives WCAG-checked foreground roles and elevated surfaces, and lets you override any semantic token (`surfaceContainer`, `border`, `hover`, etc.).
 - **Plays nicely with other tools**: every target auto-enables only when detected and can be toggled off individually; Noctalia `config.toml` management is opt-in so kroma won't fight interactive settings or dynamic templates; `nix-splice` users automatically get `splice.vars.kroma`.
 - **Real config templates**: theme any unsupported app using `@kroma:` comment markers in editor-valid config files via `kroma.templates` or `kroma.renderFile`.
@@ -49,11 +49,12 @@ inputs.kroma = {
 
 When Hjem is imported, `kroma.nixosModules.default` automatically injects `kroma.hjemModules.default` and forwards your theme config into `hjem.extraModules` (disable with `kroma.hjemIntegration.enable = false`).
 
-### Standalone Hjem
+### Standalone Hjem or Home Manager
 
 ```nix
 { inputs, ... }:
 {
+  # Use `hjemModules.default` for Hjem, or `homeManagerModules.default` for Home Manager:
   imports = [ inputs.kroma.hjemModules.default ];
 
   kroma = {
@@ -105,7 +106,7 @@ in
 - `noctalia-greeter` (auto-enabled when `services.displayManager.noctalia-greeter.enable`)
 - `splice` (auto-populates `splice.vars.kroma` when `nix-splice` is loaded)
 
-**Hjem (`hjemModules.default`)**:
+**Hjem (`hjemModules.default`) & Home Manager (`homeManagerModules.default` / `homeModules.default`)**:
 - `gtk` (GTK3 `adw-gtk3` + GTK4 libadwaita CSS via `xdg.config.files`, or merges into `rum.misc.gtk` if explicitly enabled)
 - `qt` (`qt5ct` + `qt6ct` configs and 21-role Fusion QPalette color schemes)
 - `kde` (KDE KColorScheme `color-schemes/<name>.colors` + `kdeglobals` for Kate, Haruna, KDE Connect, etc.)
