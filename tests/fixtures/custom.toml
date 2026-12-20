@@ -1,0 +1,10 @@
+[colors]
+# @kroma:next accent = "@kroma:semanticWithHash.accent@"
+accent = "#000000"
+# @kroma:next background = "@kroma:withHash.base00@"
+background = "#ffffff"
+# @kroma:if isDark
+mode = "dark"
+# @kroma:else
+mode = "light"
+# @kroma:endif

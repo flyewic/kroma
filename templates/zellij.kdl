@@ -1,0 +1,16 @@
+// Zellij theme rendered by kroma + nix-splice.
+themes {
+    @kroma:name@ {
+        fg "@kroma:semanticWithHash.fg@"
+        bg "@kroma:semanticWithHash.bg@"
+        black "@kroma:ansiWithHash.normal.black@"
+        red "@kroma:ansiWithHash.normal.red@"
+        green "@kroma:ansiWithHash.normal.green@"
+        yellow "@kroma:ansiWithHash.normal.yellow@"
+        blue "@kroma:ansiWithHash.normal.blue@"
+        magenta "@kroma:ansiWithHash.normal.magenta@"
+        cyan "@kroma:ansiWithHash.normal.cyan@"
+        white "@kroma:ansiWithHash.normal.white@"
+        orange "@kroma:semanticWithHash.orange@"
+    }
+}

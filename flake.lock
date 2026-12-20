@@ -1,0 +1,48 @@
+{
+  "nodes": {
+    "nix-splice": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797718375,
+        "narHash": "sha256-H+SiBh6UuDDCo2o3SZ/HDoraYFgdnXW3HwSFvsEdJ7s=",
+        "owner": "flyewic",
+        "repo": "nix-splice",
+        "rev": "2273861a0dfe84d1cb24c1928bafd4bf106c37b7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "flyewic",
+        "repo": "nix-splice",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1797460341,
+        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nix-splice": "nix-splice",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

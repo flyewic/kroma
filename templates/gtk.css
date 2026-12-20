@@ -1,0 +1,61 @@
+/* GTK3 (adw-gtk3) & GTK4 (libadwaita) named color overrides rendered by kroma + nix-splice. */
+
+@define-color accent_color @kroma:semanticWithHash.accent@;
+@define-color accent_bg_color @kroma:semanticWithHash.accent@;
+@define-color accent_fg_color @kroma:semanticWithHash.onAccent@;
+
+@define-color destructive_color @kroma:semanticWithHash.error@;
+@define-color destructive_bg_color @kroma:semanticWithHash.error@;
+@define-color destructive_fg_color @kroma:semanticWithHash.onError@;
+
+@define-color success_color @kroma:semanticWithHash.success@;
+@define-color success_bg_color @kroma:semanticWithHash.success@;
+@define-color success_fg_color @kroma:semanticWithHash.onAccent@;
+
+@define-color warning_color @kroma:semanticWithHash.warning@;
+@define-color warning_bg_color @kroma:semanticWithHash.warning@;
+@define-color warning_fg_color @kroma:semanticWithHash.onAccent@;
+
+@define-color error_color @kroma:semanticWithHash.error@;
+@define-color error_bg_color @kroma:semanticWithHash.error@;
+@define-color error_fg_color @kroma:semanticWithHash.onError@;
+
+@define-color window_bg_color @kroma:semanticWithHash.surface@;
+@define-color window_fg_color @kroma:semanticWithHash.fg@;
+
+@define-color view_bg_color @kroma:semanticWithHash.bg@;
+@define-color view_fg_color @kroma:semanticWithHash.fg@;
+
+@define-color headerbar_bg_color @kroma:semanticWithHash.surfaceContainerLow@;
+@define-color headerbar_fg_color @kroma:semanticWithHash.fg@;
+@define-color headerbar_border_color @kroma:semanticWithHash.border@;
+@define-color headerbar_backdrop_color @window_bg_color;
+@define-color headerbar_shade_color @kroma:css.shade@;
+@define-color headerbar_darker_shade_color @kroma:css.shadeDarker@;
+
+@define-color sidebar_bg_color @kroma:semanticWithHash.surfaceContainerLow@;
+@define-color sidebar_fg_color @kroma:semanticWithHash.fg@;
+@define-color sidebar_backdrop_color @window_bg_color;
+@define-color sidebar_shade_color @kroma:css.shade@;
+
+@define-color secondary_sidebar_bg_color @sidebar_bg_color;
+@define-color secondary_sidebar_fg_color @sidebar_fg_color;
+@define-color secondary_sidebar_backdrop_color @sidebar_backdrop_color;
+@define-color secondary_sidebar_shade_color @sidebar_shade_color;
+
+@define-color card_bg_color @kroma:semanticWithHash.surfaceContainer@;
+@define-color card_fg_color @kroma:semanticWithHash.fg@;
+@define-color card_shade_color @kroma:css.shade@;
+
+@define-color dialog_bg_color @kroma:semanticWithHash.surfaceContainer@;
+@define-color dialog_fg_color @kroma:semanticWithHash.fg@;
+
+@define-color popover_bg_color @kroma:semanticWithHash.surfaceContainer@;
+@define-color popover_fg_color @kroma:semanticWithHash.fg@;
+@define-color popover_shade_color @kroma:css.shade@;
+
+@define-color thumbnail_bg_color @kroma:semanticWithHash.surfaceContainer@;
+@define-color thumbnail_fg_color @kroma:semanticWithHash.fg@;
+
+@define-color shade_color @kroma:css.shade@;
+@define-color scrollbar_outline_color @kroma:semanticWithHash.border@;
