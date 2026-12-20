@@ -35,8 +35,9 @@ in
 
   config = lib.mkMerge [
     (lib.optionalAttrs hasXdgData {
-      xdg.data.files."color-schemes/${cfg.name}.colors".source =
-        lib.mkIf (cfg.enable && cfg.palette != null && t.enable) (lib.mkDefault schemeFile);
+      xdg.data.files."color-schemes/${cfg.name}.colors".source = lib.mkIf (
+        cfg.enable && cfg.palette != null && t.enable
+      ) (lib.mkDefault schemeFile);
     })
 
     (lib.mkIf (cfg.enable && cfg.palette != null && t.enable && t.manageKdeglobals) {

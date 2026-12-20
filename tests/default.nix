@@ -565,7 +565,8 @@ lib.runTests {
       hasKdeGlobals = hjemPlainEval.config.xdg.config.files ? "kdeglobals";
       hasKdeScheme = hjemPlainEval.config.xdg.data.files ? "color-schemes/dark-discord.colors";
       hasHerdr = hjemPlainEval.config.xdg.config.files ? "herdr-app/themes/dark-discord.json";
-      herdrIsCopy = hjemPlainEval.config.xdg.config.files."herdr-app/themes/dark-discord.json".type == "copy";
+      herdrIsCopy =
+        hjemPlainEval.config.xdg.config.files."herdr-app/themes/dark-discord.json".type == "copy";
       hasMicro = hjemPlainEval.config.xdg.config.files ? "micro/colorschemes/dark-discord.micro";
       customSplice = hjemPlainEval.config.xdg.config.files."myapp/config.toml".source.text;
     };

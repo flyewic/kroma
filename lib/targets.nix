@@ -632,8 +632,7 @@ let
     }:
     (mkRenderer { inherit palette name; }).renderFile ../templates/kde.colors;
 
-  mkMicroColorscheme =
-    palette: (mkRenderer { inherit palette; }).renderFile ../templates/micro.micro;
+  mkMicroColorscheme = palette: (mkRenderer { inherit palette; }).renderFile ../templates/micro.micro;
 
   mkStarshipPalette =
     palette:
