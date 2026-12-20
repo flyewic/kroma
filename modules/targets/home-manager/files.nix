@@ -2,6 +2,7 @@
 {
   config,
   lib,
+  options,
   pkgs,
   ...
 }:
@@ -9,6 +10,24 @@ let
   cfg = config.kroma;
   json = pkgs.formats.json { };
   toml = pkgs.formats.toml { };
+
+  hasHomeActivation = options ? home && options.home ? activation;
+  configHomeExpr =
+    if options ? xdg && options.xdg ? configHome then
+      lib.escapeShellArg config.xdg.configHome
+    else
+      ''"''${XDG_CONFIG_HOME:-$HOME/.config}"'';
+
+  entryAfterWriteBoundary =
+    script:
+    if lib ? hm && lib.hm ? dag then
+      lib.hm.dag.entryAfter [ "writeBoundary" ] script
+    else
+      {
+        data = script;
+        before = [ ];
+        after = [ "writeBoundary" ];
+      };
 
   noctaliaPalette = kromaLib.targets.mkNoctaliaPalette cfg.palette;
   noctaliaPaletteFile = json.generate "${cfg.name}.json" noctaliaPalette;
@@ -137,27 +156,43 @@ in
       xdg.configFile =
         lib.optionalAttrs cfg.targets.noctalia.enable (
           {
-            "noctalia/palettes/${cfg.name}.json".source = lib.mkDefault noctaliaPaletteFile;
+            "noctalia/palettes/${cfg.name}.json".source = lib.mkOverride 1100 noctaliaPaletteFile;
           }
           // lib.optionalAttrs cfg.targets.noctalia.manageConfig {
-            "noctalia/config.toml".source = lib.mkDefault (toml.generate "noctalia-config.toml" noctaliaConfig);
+            "noctalia/config.toml".source = lib.mkOverride 1100 (
+              toml.generate "noctalia-config.toml" noctaliaConfig
+            );
           }
         )
         // lib.optionalAttrs cfg.targets.luciole.enable {
-          "luciole/colors.toml".source = lib.mkDefault luciolePaletteFile;
+          "luciole/colors.toml".source = lib.mkOverride 1100 luciolePaletteFile;
         }
         // lib.optionalAttrs cfg.targets.umbriel.enable {
-          "umbriel/${cfg.targets.umbriel.fileName}".source = lib.mkDefault umbrielThemeFile;
+          "umbriel/${cfg.targets.umbriel.fileName}".source = lib.mkOverride 1100 umbrielThemeFile;
         }
         // lib.optionalAttrs cfg.targets.btop.enable {
-          "btop/themes/${cfg.name}.theme".source = lib.mkDefault btopThemeFile;
+          "btop/themes/${cfg.name}.theme".source = lib.mkOverride 1100 btopThemeFile;
         }
-        // lib.optionalAttrs cfg.targets.herdr.enable {
-          "herdr-app/themes/${cfg.name}.json".source = lib.mkDefault herdrThemeFile;
+        // lib.optionalAttrs (!hasHomeActivation && cfg.targets.herdr.enable) {
+          "herdr-app/themes/${cfg.name}.json".source = lib.mkOverride 1100 herdrThemeFile;
         }
         // lib.optionalAttrs cfg.targets.micro.enable {
-          "micro/colorschemes/${cfg.name}.micro".source = lib.mkDefault microSchemeFile;
+          "micro/colorschemes/${cfg.name}.micro".source = lib.mkOverride 1100 microSchemeFile;
         };
+    })
+
+    # Copy Herdr's theme as a regular 0644 file because herdr-app rejects symlinks
+    # whose canonical path points into /nix/store.
+    (lib.optionalAttrs hasHomeActivation {
+      home.activation = lib.mkIf (cfg.enable && cfg.palette != null && cfg.targets.herdr.enable) {
+        kromaHerdrTheme = entryAfterWriteBoundary ''
+          target=${configHomeExpr}/herdr-app/themes/${lib.escapeShellArg cfg.name}.json
+          if [ -L "$target" ]; then
+            run ${pkgs.coreutils}/bin/rm -f "$target"
+          fi
+          run ${pkgs.coreutils}/bin/install -Dm0644 ${lib.escapeShellArg herdrThemeFile} "$target"
+        '';
+      };
     })
   ];
 }

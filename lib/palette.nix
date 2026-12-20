@@ -98,18 +98,6 @@ let
       base = extractBase16 scheme;
       isDark = polarity == "dark";
 
-      # Pick extreme dark and light foreground candidates from the scheme's neutral ramp
-      # by luminance so schemes with non-monotonic base01/base06/base07 still get max contrast.
-      neutrals = [
-        base.base00
-        base.base01
-        base.base05
-        base.base06
-        base.base07
-      ];
-      darkOn = darkestOf neutrals;
-      lightOn = lightestOf neutrals;
-
       b00Lum = relativeLuminance base.base00;
       b01Lum = relativeLuminance base.base01;
       defaultSurfaceContainer =
@@ -158,10 +146,22 @@ let
 
         hover = overrides.hover or base.base02;
         selectionBg = overrides.selectionBg or base.base02;
-        selectionFg = overrides.selectionFg or base.base06;
         cursor = overrides.cursor or base.base05;
         cursorText = overrides.cursorText or base.base00;
       };
+
+      # Pick extreme dark and light foreground candidates from the resolved neutral ramp
+      # by luminance so schemes with non-monotonic base01/base06/base07 still get max contrast.
+      neutrals = [
+        baseSemantic.bg
+        baseSemantic.bgAlt
+        baseSemantic.surface
+        baseSemantic.fg
+        baseSemantic.fgBright
+        baseSemantic.fgBrightest
+      ];
+      darkOn = darkestOf neutrals;
+      lightOn = lightestOf neutrals;
 
       derivedOn = {
         onAccent = pickOnColor {
@@ -196,6 +196,11 @@ let
         };
         onHover = pickOnColor {
           bg = baseSemantic.hover;
+          dark = darkOn;
+          light = lightOn;
+        };
+        selectionFg = pickOnColor {
+          bg = baseSemantic.selectionBg;
           dark = darkOn;
           light = lightOn;
         };
@@ -241,7 +246,12 @@ let
     in
     base
     // {
-      inherit name polarity;
+      inherit
+        name
+        polarity
+        darkOn
+        lightOn
+        ;
       base16 = base;
       withHash = addHash base;
       rgb = addRgb base;

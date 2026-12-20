@@ -12,7 +12,9 @@ let
 
   footColorSection = if cfg.polarity == "dark" then "colors-dark" else "colors-light";
   alacrittyColors = kromaLib.targets.mkAlacrittyColors cfg.palette;
-  starshipPaletteName = builtins.replaceStrings [ "-" " " ] [ "_" "_" ] cfg.name;
+  kittyHasFont =
+    hasProg "kitty" && options.programs.kitty ? font && config.programs.kitty.font != null;
+  kittyHasFontSize = kittyHasFont && (config.programs.kitty.font.size or null) != null;
 in
 {
   options.kroma.targets = {
@@ -79,8 +81,10 @@ in
     (lib.optionalAttrs (hasProg "kitty") {
       programs.kitty.settings = lib.mkIf (cfg.enable && cfg.palette != null && cfg.targets.kitty.enable) (
         lib.mapAttrs (_: lib.mkDefault) (kromaLib.targets.mkKittyColors cfg.palette)
-        // lib.optionalAttrs (cfg.fonts.monospace.name != null) {
+        // lib.optionalAttrs (cfg.fonts.monospace.name != null && !kittyHasFont) {
           font_family = lib.mkDefault cfg.fonts.monospace.name;
+        }
+        // lib.optionalAttrs (cfg.fonts.monospace.name != null && !kittyHasFontSize) {
           font_size = lib.mkDefault cfg.fonts.sizes.terminal;
         }
         // lib.optionalAttrs (cfg.opacity.terminal < 1.0) {
@@ -155,8 +159,8 @@ in
       programs.starship.settings =
         lib.mkIf (cfg.enable && cfg.palette != null && cfg.targets.starship.enable)
           {
-            palette = lib.mkDefault starshipPaletteName;
-            palettes.${starshipPaletteName} = lib.mapAttrs (_: lib.mkDefault) (
+            palette = lib.mkDefault cfg.name;
+            palettes.${cfg.name} = lib.mapAttrs (_: lib.mkDefault) (
               kromaLib.targets.mkStarshipPalette cfg.palette
             );
           };

@@ -2,12 +2,28 @@
 {
   config,
   lib,
+  options,
   pkgs,
   ...
 }:
 let
   cfg = config.kroma;
   t = cfg.targets.gtk;
+
+  hasHmGtk = options ? gtk && options.gtk ? enable;
+  useHmGtk = hasHmGtk && config.gtk.enable;
+  hasGtk3 = hasHmGtk && options.gtk ? gtk3;
+  hasGtk4 = hasHmGtk && options.gtk ? gtk4;
+  useHmGtk3 = useHmGtk && hasGtk3 && (!(options.gtk.gtk3 ? enable) || config.gtk.gtk3.enable);
+  useHmGtk4 = useHmGtk && hasGtk4 && (!(options.gtk.gtk4 ? enable) || config.gtk.gtk4.enable);
+
+  hasExplicitTheme =
+    (options.gtk ? theme && config.gtk.theme != null)
+    || (hasGtk3 && options.gtk.gtk3 ? theme && config.gtk.gtk3.theme != null);
+  hasExplicitColorScheme = options.gtk ? colorScheme && config.gtk.colorScheme != null;
+  hasExplicitFont = options.gtk ? font && config.gtk.font != null;
+  hasExplicitIconTheme = options.gtk ? iconTheme && config.gtk.iconTheme != null;
+  hasExplicitCursorTheme = options.gtk ? cursorTheme && config.gtk.cursorTheme != null;
 
   isDark = cfg.polarity == "dark";
   themeName =
@@ -41,6 +57,27 @@ let
     cursor-theme-size = cfg.cursor.size;
   };
 
+  hmExtraConfigBase =
+    lib.optionalAttrs (!hasExplicitColorScheme) {
+      gtk-application-prefer-dark-theme = isDark;
+    }
+    // lib.optionalAttrs (fontName != null && !hasExplicitFont) {
+      gtk-font-name = fontName;
+    }
+    // lib.optionalAttrs (iconTheme != null && !hasExplicitIconTheme) {
+      gtk-icon-theme-name = iconTheme;
+    }
+    // lib.optionalAttrs (cfg.cursor.name != null && !hasExplicitCursorTheme) {
+      gtk-cursor-theme-name = cfg.cursor.name;
+      gtk-cursor-theme-size = cfg.cursor.size;
+    };
+
+  hmGtk3ExtraConfig =
+    hmExtraConfigBase
+    // lib.optionalAttrs (!hasExplicitTheme) {
+      gtk-theme-name = themeName;
+    };
+
   settingsIniText =
     lib.concatStringsSep "\n" (
       [ "[Settings]" ]
@@ -54,13 +91,15 @@ let
     )
     + "\n";
   settingsIniFile = pkgs.writeText "kroma-${cfg.name}-gtk-settings.ini" settingsIniText;
+
+  enabled = cfg.enable && cfg.palette != null && t.enable;
 in
 {
   options.kroma.targets.gtk = {
     enable = lib.mkOption {
       type = lib.types.bool;
       default = cfg.autoEnable;
-      description = "Theme GTK3 (adw-gtk3) and GTK4 (libadwaita) via `xdg.configFile`.";
+      description = "Theme GTK3 (adw-gtk3) and GTK4 (libadwaita) via `xdg.configFile` (or merges into Home Manager `gtk` when `gtk.enable = true`).";
     };
 
     themeName = lib.mkOption {
@@ -82,13 +121,41 @@ in
     };
   };
 
-  config = lib.mkIf (cfg.enable && cfg.palette != null && t.enable) {
-    home.packages = lib.optional (t.themePackage != null) t.themePackage;
-    xdg.configFile = {
-      "gtk-3.0/gtk.css".source = lib.mkDefault gtkCssFile;
-      "gtk-4.0/gtk.css".source = lib.mkDefault gtkCssFile;
-      "gtk-3.0/settings.ini".source = lib.mkDefault settingsIniFile;
-      "gtk-4.0/settings.ini".source = lib.mkDefault settingsIniFile;
-    };
-  };
+  config = lib.mkMerge [
+    (lib.mkIf enabled {
+      home.packages = lib.optional (t.themePackage != null) t.themePackage;
+    })
+
+    # When Home Manager `gtk.enable = true`, merge into `gtk.gtk3` / `gtk.gtk4` instead of
+    # writing `xdg.configFile` directly (which collides with HM's generated `settings.ini` / `gtk.css`).
+    # Avoid setting `gtk.gtk4.theme` so libadwaita's built-in stylesheet is preserved.
+    (lib.optionalAttrs hasGtk3 {
+      gtk.gtk3 = lib.mkIf (enabled && useHmGtk3) {
+        extraConfig = lib.mapAttrs (_: lib.mkDefault) hmGtk3ExtraConfig;
+        extraCss = lib.mkDefault gtkCss;
+      };
+    })
+
+    (lib.optionalAttrs hasGtk4 {
+      gtk.gtk4 = lib.mkIf (enabled && useHmGtk4) {
+        extraConfig = lib.mapAttrs (_: lib.mkDefault) hmExtraConfigBase;
+        extraCss = lib.mkDefault gtkCss;
+      };
+    })
+
+    # Use priority 1100 so user overrides via either `.source` (100) or `.text` (HM derives `.source` at 1000) win cleanly.
+    (lib.mkIf (enabled && !useHmGtk3) {
+      xdg.configFile = {
+        "gtk-3.0/gtk.css".source = lib.mkOverride 1100 gtkCssFile;
+        "gtk-3.0/settings.ini".source = lib.mkOverride 1100 settingsIniFile;
+      };
+    })
+
+    (lib.mkIf (enabled && !useHmGtk4) {
+      xdg.configFile = {
+        "gtk-4.0/gtk.css".source = lib.mkOverride 1100 gtkCssFile;
+        "gtk-4.0/settings.ini".source = lib.mkOverride 1100 settingsIniFile;
+      };
+    })
+  ];
 }

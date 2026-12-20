@@ -2,12 +2,19 @@
 {
   config,
   lib,
+  options,
   pkgs,
   ...
 }:
 let
   cfg = config.kroma;
   t = cfg.targets.qt;
+
+  hasHmQt = options ? qt && options.qt ? enable;
+  hasQt5ctSettings = hasHmQt && options.qt ? qt5ctSettings;
+  hasQt6ctSettings = hasHmQt && options.qt ? qt6ctSettings;
+  qt5ctManaged = hasQt5ctSettings && config.qt.enable;
+  qt6ctManaged = hasQt6ctSettings && config.qt.enable;
 
   isDark = cfg.polarity == "dark";
   iconTheme = if isDark then cfg.icons.dark else cfg.icons.light;
@@ -52,6 +59,29 @@ let
     + "\n";
 
   qtctConfFile = pkgs.writeText "kroma-${cfg.name}-qtct-settings.conf" qtctConf;
+
+  qtctSettingsAttr = {
+    Appearance = {
+      color_scheme_path = lib.mkDefault "${colorsFile}";
+      custom_palette = lib.mkDefault true;
+      standard_dialogs = lib.mkDefault t.standardDialogs;
+      style = lib.mkDefault t.style;
+    }
+    // lib.optionalAttrs (iconTheme != null) {
+      icon_theme = lib.mkDefault iconTheme;
+    };
+  }
+  // lib.optionalAttrs (cfg.fonts.monospace.name != null || generalFont != null) {
+    Fonts =
+      lib.optionalAttrs (cfg.fonts.monospace.name != null) {
+        fixed = lib.mkDefault (fontLine cfg.fonts.monospace.name cfg.fonts.sizes.applications);
+      }
+      // lib.optionalAttrs (generalFont != null) {
+        general = lib.mkDefault (fontLine generalFont cfg.fonts.sizes.applications);
+      };
+  };
+
+  enabled = cfg.enable && cfg.palette != null && t.enable;
 in
 {
   options.kroma.targets.qt = {
@@ -80,12 +110,26 @@ in
     };
   };
 
-  config = lib.mkIf (cfg.enable && cfg.palette != null && t.enable) {
-    xdg.configFile = {
-      "qt5ct/qt5ct.conf".source = lib.mkDefault qtctConfFile;
-      "qt6ct/qt6ct.conf".source = lib.mkDefault qtctConfFile;
-      "qt5ct/colors/${cfg.name}.conf".source = lib.mkDefault colorsFile;
-      "qt6ct/colors/${cfg.name}.conf".source = lib.mkDefault colorsFile;
-    };
-  };
+  config = lib.mkMerge [
+    (lib.optionalAttrs hasQt5ctSettings {
+      qt.qt5ctSettings = lib.mkIf (enabled && qt5ctManaged) qtctSettingsAttr;
+    })
+
+    (lib.optionalAttrs hasQt6ctSettings {
+      qt.qt6ctSettings = lib.mkIf (enabled && qt6ctManaged) qtctSettingsAttr;
+    })
+
+    (lib.mkIf enabled {
+      xdg.configFile = {
+        "qt5ct/colors/${cfg.name}.conf".source = lib.mkOverride 1100 colorsFile;
+        "qt6ct/colors/${cfg.name}.conf".source = lib.mkOverride 1100 colorsFile;
+      }
+      // lib.optionalAttrs (!qt5ctManaged) {
+        "qt5ct/qt5ct.conf".source = lib.mkOverride 1100 qtctConfFile;
+      }
+      // lib.optionalAttrs (!qt6ctManaged) {
+        "qt6ct/qt6ct.conf".source = lib.mkOverride 1100 qtctConfFile;
+      };
+    })
+  ];
 }

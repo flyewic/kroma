@@ -47,7 +47,7 @@ inputs.kroma = {
 }
 ```
 
-When Hjem is imported, `kroma.nixosModules.default` automatically injects `kroma.hjemModules.default` and forwards your theme config into `hjem.extraModules` (disable with `kroma.hjemIntegration.enable = false`).
+When Hjem or Home Manager is imported, `kroma.nixosModules.default` automatically injects the matching user module and forwards your theme config into `hjem.extraModules` (disable with `kroma.hjemIntegration.enable = false`) and/or `home-manager.sharedModules` (disable with `kroma.homeManagerIntegration.enable = false`).
 
 ### Standalone Hjem or Home Manager
 
@@ -107,13 +107,13 @@ in
 - `splice` (auto-populates `splice.vars.kroma` when `nix-splice` is loaded)
 
 **Hjem (`hjemModules.default`) & Home Manager (`homeManagerModules.default` / `homeModules.default`)**:
-- `gtk` (GTK3 `adw-gtk3` + GTK4 libadwaita CSS via `xdg.config.files`, or merges into `rum.misc.gtk` if explicitly enabled)
-- `qt` (`qt5ct` + `qt6ct` configs and 21-role Fusion QPalette color schemes)
-- `kde` (KDE KColorScheme `color-schemes/<name>.colors` + `kdeglobals` for Kate, Haruna, KDE Connect, etc.)
+- `gtk` (GTK3 `adw-gtk3` + GTK4 libadwaita CSS via `xdg.config.files` / `xdg.configFile`, or merges into Hjem `rum.misc.gtk` / Home Manager `gtk` if explicitly enabled)
+- `qt` (`qt5ct` + `qt6ct` configs and 21-role Fusion QPalette color schemes; merges into `qt.qt5ctSettings` / `qt.qt6ctSettings` on Home Manager when set)
+- `kde` (KDE KColorScheme `color-schemes/<name>.colors` + writable `kdeglobals` for Kate, Haruna, KDE Connect, etc.)
 - `noctalia` (Noctalia v5 Format 2 custom palette JSON; opt-in via `enable = true` or `manageConfig = true`)
 - `luciole` (Luciole 28-role `$XDG_CONFIG_HOME/luciole/colors.toml`; opt-in via `enable = true`)
 - `umbriel` (Umbriel `$XDG_CONFIG_HOME/umbriel/kroma.toml`; opt-in via `enable = true`)
-- `foot`, `kitty`, `ghostty`, `alacritty`, `fuzzel`, `starship`, `yazi`, `zed` (auto-enabled when `rum.programs.<name>.enable`)
+- `foot`, `kitty`, `ghostty`, `alacritty`, `fuzzel`, `starship`, `yazi`, `zed` (auto-enabled on Hjem `rum.programs.<name>.enable` or Home Manager `programs.<name>.enable` / `programs.zed-editor.enable`)
 - `btop`, `herdr`, `micro` (opt-in via `enable = true`)
 - `splice` (auto-populates `splice.vars.kroma` when `nix-splice` is loaded)
 

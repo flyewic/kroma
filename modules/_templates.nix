@@ -85,7 +85,7 @@ let
           fullPath = if targetPrefix == "" then relPath else "${targetPrefix}/${relPath}";
         in
         lib.nameValuePair fullPath {
-          source = lib.mkDefault (pkgs.writeText "kroma-${sanitizeName fullPath}" text);
+          source = lib.mkOverride 1100 (pkgs.writeText "kroma-${sanitizeName fullPath}" text);
         }
       ) rendered
     ) entries;

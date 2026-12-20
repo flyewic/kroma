@@ -104,11 +104,29 @@ in
 
     (lib.mkIf (cfg.enable && cfg.palette != null && t.enable && !useRumGtk) {
       packages = extraPackages;
+      # Copy instead of symlinking into /nix/store so Flatpak sandboxes with
+      # `xdg-config/gtk-{3,4}.0:ro` can read these files without broken store symlinks.
       xdg.config.files = {
-        "gtk-3.0/gtk.css".source = lib.mkDefault gtkCssFile;
-        "gtk-4.0/gtk.css".source = lib.mkDefault gtkCssFile;
-        "gtk-3.0/settings.ini".source = lib.mkDefault settingsIniFile;
-        "gtk-4.0/settings.ini".source = lib.mkDefault settingsIniFile;
+        "gtk-3.0/gtk.css" = {
+          source = lib.mkDefault gtkCssFile;
+          type = lib.mkDefault "copy";
+          permissions = lib.mkDefault "0644";
+        };
+        "gtk-4.0/gtk.css" = {
+          source = lib.mkDefault gtkCssFile;
+          type = lib.mkDefault "copy";
+          permissions = lib.mkDefault "0644";
+        };
+        "gtk-3.0/settings.ini" = {
+          source = lib.mkDefault settingsIniFile;
+          type = lib.mkDefault "copy";
+          permissions = lib.mkDefault "0644";
+        };
+        "gtk-4.0/settings.ini" = {
+          source = lib.mkDefault settingsIniFile;
+          type = lib.mkDefault "copy";
+          permissions = lib.mkDefault "0644";
+        };
       };
     })
   ];

@@ -10,7 +10,6 @@ let
   hasRum = options ? rum && options.rum ? programs && options.rum.programs ? starship;
   rumEnabled = hasRum && config.rum.programs.starship.enable;
   t = cfg.targets.starship;
-  paletteName = builtins.replaceStrings [ "-" " " ] [ "_" "_" ] cfg.name;
 in
 {
   options.kroma.targets.starship.enable = lib.mkOption {
@@ -21,8 +20,8 @@ in
 
   config = lib.optionalAttrs hasRum {
     rum.programs.starship.settings = lib.mkIf (cfg.enable && cfg.palette != null && t.enable) {
-      palette = lib.mkDefault paletteName;
-      palettes.${paletteName} = lib.mapAttrs (_: lib.mkDefault) (
+      palette = lib.mkDefault cfg.name;
+      palettes.${cfg.name} = lib.mapAttrs (_: lib.mkDefault) (
         kromaLib.targets.mkStarshipPalette cfg.palette
       );
     };

@@ -82,18 +82,18 @@ ForegroundPositive=@kroma:rgbCsv.success@
 ForegroundVisited=@kroma:rgbCsv.tertiary@
 
 [Colors:Selection]
-BackgroundAlternate=@kroma:rgbCsv.surfaceContainerLow@
+BackgroundAlternate=@kroma:rgbCsv.selectionBgAlt@
 BackgroundNormal=@kroma:rgbCsv.accent@
 DecorationFocus=@kroma:rgbCsv.accent@
 DecorationHover=@kroma:rgbCsv.accent@
 ForegroundActive=@kroma:rgbCsv.onAccent@
-ForegroundInactive=@kroma:rgbCsv.fgMuted@
+ForegroundInactive=@kroma:rgbCsv.selectionFgInactive@
 ForegroundLink=@kroma:rgbCsv.onAccent@
-ForegroundNegative=@kroma:rgbCsv.error@
-ForegroundNeutral=@kroma:rgbCsv.warning@
+ForegroundNegative=@kroma:rgbCsv.selectionFgNegative@
+ForegroundNeutral=@kroma:rgbCsv.selectionFgNeutral@
 ForegroundNormal=@kroma:rgbCsv.onAccent@
-ForegroundPositive=@kroma:rgbCsv.success@
-ForegroundVisited=@kroma:rgbCsv.tertiary@
+ForegroundPositive=@kroma:rgbCsv.selectionFgPositive@
+ForegroundVisited=@kroma:rgbCsv.selectionFgVisited@
 
 [Colors:Tooltip]
 BackgroundAlternate=@kroma:rgbCsv.surface@

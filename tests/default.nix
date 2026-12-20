@@ -32,7 +32,76 @@ let
     base0F = "af3a03";
   };
 
+  catppuccinLatteScheme = {
+    name = "Catppuccin Latte";
+    polarity = "light";
+    base00 = "eff1f5";
+    base01 = "e6e9ef";
+    base02 = "ccd0da";
+    base03 = "bcc0cc";
+    base04 = "acb0be";
+    base05 = "4c4f69";
+    base06 = "dc8a78"; # non-monotonic rosewater
+    base07 = "7287fd"; # non-monotonic lavender
+    base08 = "d20f39";
+    base09 = "fe640b";
+    base0A = "df8e1d";
+    base0B = "40a02b";
+    base0C = "179299";
+    base0D = "1e66f5";
+    base0E = "8839ef";
+    base0F = "dd7878";
+  };
+
   lightPalette = kromaLib.mkPalette { scheme = lightScheme; };
+  catppuccinLatte = kromaLib.mkPalette { scheme = catppuccinLatteScheme; };
+
+  # Strict Hjem file submodule matching real feel-co/hjem: `source` is required when `text` is null.
+  hjemFileSubmodule = lib.types.submodule (
+    { config, ... }:
+    {
+      options = {
+        source = lib.mkOption {
+          type = lib.types.path;
+        };
+        text = lib.mkOption {
+          type = lib.types.nullOr lib.types.lines;
+          default = null;
+        };
+        type = lib.mkOption {
+          type = lib.types.str;
+          default = "symlink";
+        };
+        permissions = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+        };
+      };
+      config = lib.mkIf (config.text != null) {
+        source = lib.mkDefault (pkgs.writeText "hjem-text" config.text);
+      };
+    }
+  );
+
+  # Strict Home Manager file submodule matching upstream `modules/lib/file-type.nix`:
+  # `source` has no default and `.text` derives `.source = lib.mkDefault ...` (priority 1000).
+  hmFileSubmodule = lib.types.submodule (
+    { config, ... }:
+    {
+      options = {
+        source = lib.mkOption {
+          type = lib.types.path;
+        };
+        text = lib.mkOption {
+          type = lib.types.nullOr lib.types.lines;
+          default = null;
+        };
+      };
+      config = lib.mkIf (config.text != null) {
+        source = lib.mkDefault (pkgs.writeText "hm-text" config.text);
+      };
+    }
+  );
 
   fails = expr: !(builtins.tryEval (builtins.deepSeq expr expr)).success;
 
@@ -47,36 +116,15 @@ let
         default = [ ];
       };
       xdg.config.files = lib.mkOption {
-        type = lib.types.attrsOf (
-          lib.types.submodule {
-            options = {
-              source = lib.mkOption {
-                type = lib.types.nullOr lib.types.path;
-                default = null;
-              };
-              text = lib.mkOption {
-                type = lib.types.nullOr lib.types.lines;
-                default = null;
-              };
-              type = lib.mkOption {
-                type = lib.types.str;
-                default = "symlink";
-              };
-              permissions = lib.mkOption {
-                type = lib.types.nullOr lib.types.str;
-                default = null;
-              };
-            };
-          }
-        );
+        type = lib.types.attrsOf hjemFileSubmodule;
         default = { };
       };
       xdg.data.files = lib.mkOption {
-        type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+        type = lib.types.attrsOf hjemFileSubmodule;
         default = { };
       };
       files = lib.mkOption {
-        type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+        type = lib.types.attrsOf hjemFileSubmodule;
         default = { };
       };
     };
@@ -256,32 +304,93 @@ let
           type = lib.types.listOf lib.types.anything;
           default = [ ];
         };
+        activation = lib.mkOption {
+          type = lib.types.attrsOf lib.types.anything;
+          default = { };
+        };
         file = lib.mkOption {
-          type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+          type = lib.types.attrsOf hmFileSubmodule;
           default = { };
         };
       };
       xdg = {
+        configHome = lib.mkOption {
+          type = lib.types.str;
+          default = "/home/test/.config";
+        };
         configFile = lib.mkOption {
-          type = lib.types.attrsOf (
-            lib.types.submodule {
-              options = {
-                source = lib.mkOption {
-                  type = lib.types.nullOr lib.types.path;
-                  default = null;
-                };
-                text = lib.mkOption {
-                  type = lib.types.nullOr lib.types.lines;
-                  default = null;
-                };
-              };
-            }
-          );
+          type = lib.types.attrsOf hmFileSubmodule;
           default = { };
         };
         dataFile = lib.mkOption {
-          type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+          type = lib.types.attrsOf hmFileSubmodule;
           default = { };
+        };
+      };
+      gtk = {
+        enable = lib.mkEnableOption "gtk";
+        theme = lib.mkOption {
+          type = lib.types.nullOr lib.types.anything;
+          default = null;
+        };
+        colorScheme = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+        };
+        font = lib.mkOption {
+          type = lib.types.nullOr lib.types.anything;
+          default = null;
+        };
+        iconTheme = lib.mkOption {
+          type = lib.types.nullOr lib.types.anything;
+          default = null;
+        };
+        cursorTheme = lib.mkOption {
+          type = lib.types.nullOr lib.types.anything;
+          default = null;
+        };
+        gtk3 = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+          };
+          theme = lib.mkOption {
+            type = lib.types.nullOr lib.types.anything;
+            default = null;
+          };
+          extraConfig = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+          extraCss = lib.mkOption {
+            type = lib.types.lines;
+            default = "";
+          };
+        };
+        gtk4 = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+          };
+          extraConfig = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+          extraCss = lib.mkOption {
+            type = lib.types.lines;
+            default = "";
+          };
+        };
+      };
+      qt = {
+        enable = lib.mkEnableOption "qt";
+        qt5ctSettings = lib.mkOption {
+          type = lib.types.nullOr (lib.types.attrsOf (lib.types.attrsOf lib.types.anything));
+          default = null;
+        };
+        qt6ctSettings = lib.mkOption {
+          type = lib.types.nullOr (lib.types.attrsOf (lib.types.attrsOf lib.types.anything));
+          default = null;
         };
       };
       programs = {
@@ -289,6 +398,17 @@ let
           enable = lib.mkEnableOption "foot";
           settings = lib.mkOption {
             type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+            default = { };
+          };
+        };
+        kitty = {
+          enable = lib.mkEnableOption "kitty";
+          font = lib.mkOption {
+            type = lib.types.nullOr (lib.types.attrsOf lib.types.anything);
+            default = null;
+          };
+          settings = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
             default = { };
           };
         };
@@ -300,6 +420,20 @@ let
           };
           settings = lib.mkOption {
             type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+        };
+        alacritty = {
+          enable = lib.mkEnableOption "alacritty";
+          settings = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+        };
+        fuzzel = {
+          enable = lib.mkEnableOption "fuzzel";
+          settings = lib.mkOption {
+            type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
             default = { };
           };
         };
@@ -405,7 +539,7 @@ let
     ];
   };
 
-  # Light polarity Hjem evaluation (foot colors-light + initial-color-theme).
+  # Light polarity Hjem evaluation: polarity auto-detected from scheme.polarity without explicit kroma.polarity.
   hjemLightEval = lib.evalModules {
     specialArgs = { inherit pkgs; };
     modules = [
@@ -416,10 +550,21 @@ let
         kroma = {
           enable = true;
           name = "sample-light";
-          polarity = "light";
           scheme = lightScheme;
         };
         rum.programs.foot.enable = true;
+      }
+    ];
+  };
+
+  # Disabled Hjem evaluation must evaluate cleanly with strict file submodules (no empty kde data file).
+  hjemDisabledEval = lib.evalModules {
+    specialArgs = { inherit pkgs; };
+    modules = [
+      stubHjemBase
+      self.hjemModules.default
+      {
+        kroma.enable = false;
       }
     ];
   };
@@ -490,16 +635,71 @@ let
             umbriel.enable = true;
             noctalia.manageConfig = true;
             btop.enable = true;
+            herdr.enable = true;
+            micro.enable = true;
           };
           templates.xdgConfigFiles."hm-custom.toml" = ./fixtures/custom.toml;
         };
+        # Override a kroma-managed file via `.text` (derives `.source` at mkDefault 1000) to verify no collision.
+        xdg.configFile."btop/themes/dark-discord.theme".text = "# user btop override\n";
         programs.foot.enable = true;
+        programs.kitty = {
+          enable = true;
+          font = {
+            name = "UserKittyFont";
+            size = 15;
+          };
+        };
         programs.ghostty.enable = true;
+        programs.alacritty.enable = true;
+        programs.fuzzel.enable = true;
         programs.starship.enable = true;
         programs.yazi.enable = true;
         programs.zed-editor.enable = true;
       }
     ];
+  };
+
+  # Standalone Home Manager with HM `gtk.enable = true`, `qt.qt6ctSettings`, and light polarity auto-detection.
+  hmStandaloneGtkQtEval = lib.evalModules {
+    specialArgs = { inherit pkgs; };
+    modules = [
+      stubHomeManager
+      self.homeManagerModules.default
+      {
+        kroma = {
+          enable = true;
+          name = "sample-light";
+          scheme = lightScheme;
+        };
+        gtk.enable = true;
+        qt = {
+          enable = true;
+          qt6ctSettings.Appearance.custom_option = "keep";
+        };
+      }
+    ];
+  };
+
+  # Disabled Home Manager evaluation must evaluate cleanly with strict file submodules (no empty kde dataFile).
+  hmDisabledEval = lib.evalModules {
+    specialArgs = { inherit pkgs; };
+    modules = [
+      stubHomeManager
+      self.homeManagerModules.default
+      {
+        kroma.enable = false;
+      }
+    ];
+  };
+
+  # Headless NixOS host bridged into Hjem + HM (qt/kde disabled).
+  headlessBridgedHjemEval = lib.evalModules {
+    specialArgs = { inherit pkgs; };
+    modules = [
+      stubHjemBase
+    ]
+    ++ nixosHeadlessEval.config.hjem.extraModules;
   };
 
   # Headless NixOS host (no portal/xserver/displayManager): gtk and qt must stay off.
@@ -615,7 +815,7 @@ lib.runTests {
     };
   };
 
-  testTemplatesAndZellijQuoting = {
+  testTemplatesContrastAndGenerators = {
     expr =
       let
         gtkCss = kromaLib.targets.mkGtkCss { palette = lightPalette; };
@@ -623,24 +823,100 @@ lib.runTests {
           palette = darkDiscord;
           name = "Dark Discord";
         };
-        qtVarsLight = kromaLib.mkTemplateVars { palette = lightPalette; };
+        fish = kromaLib.targets.mkFishColors darkDiscord;
+        fzfNord = kromaLib.targets.mkFzfOpts (kromaLib.mkPalette { scheme = kromaLib.palettes.nord; });
+        fzfLatte = kromaLib.targets.mkFzfOpts catppuccinLatte;
         lum = kromaLib.relativeLuminance;
+        cr = kromaLib.contrastRatio;
+
+        allDarkPalettes = map (s: kromaLib.mkPalette { scheme = s; }) (
+          builtins.attrValues kromaLib.palettes
+        );
+        allPalettes = allDarkPalettes ++ [
+          lightPalette
+          catppuccinLatte
+        ];
+
+        # Every built-in + light palette must keep readable container contrast and selectionFg contrast.
+        containersReadable = builtins.all (
+          p:
+          let
+            c = (kromaLib.mkTemplateVars { palette = p; }).containers;
+          in
+          cr c.primaryContainer c.onPrimaryContainer >= 4.2
+          && cr c.secondaryContainer c.onSecondaryContainer >= 4.2
+          && cr c.tertiaryContainer c.onTertiaryContainer >= 4.2
+          && cr c.errorContainer c.onErrorContainer >= 4.2
+        ) allPalettes;
+
+        selectionReadable = builtins.all (
+          p: cr p.semantic.selectionBg p.semantic.selectionFg >= 4.5
+        ) allPalettes;
+
+        # KDE [Colors:Selection] BackgroundAlternate + ForegroundInactive must contrast against onAccent/accent.
+        kdeSelectionReadable = builtins.all (
+          p:
+          let
+            v = kromaLib.mkTemplateVars { palette = p; };
+            parseRgb =
+              csv:
+              let
+                parts = map lib.toInt (lib.splitString "," csv);
+              in
+              kromaLib.rgbToHex {
+                r = builtins.elemAt parts 0;
+                g = builtins.elemAt parts 1;
+                b = builtins.elemAt parts 2;
+              };
+            bgAlt = parseRgb v.rgbCsv.selectionBgAlt;
+            fgInactive = parseRgb v.rgbCsv.selectionFgInactive;
+            fgNeg = parseRgb v.rgbCsv.selectionFgNegative;
+          in
+          cr bgAlt p.semantic.onAccent >= 3.0
+          && cr p.semantic.accent fgInactive >= 3.0
+          && cr p.semantic.accent fgNeg >= 4.0
+        ) allPalettes;
+
+        # Qt 3D bevels must satisfy Light > Midlight > Button > Mid > Dark on all dark & light schemes.
+        qtBevelMonotonicAll = builtins.all (
+          p:
+          let
+            b = (kromaLib.mkTemplateVars { palette = p; }).qtBevel;
+            btn = p.semantic.surfaceContainer;
+          in
+          lum b.light >= lum b.midlight
+          && lum b.midlight > lum btn
+          && lum btn > lum b.mid
+          && lum b.mid >= lum b.dark
+        ) allPalettes;
       in
       {
         gtkHasOnWarning = lib.hasInfix "@define-color warning_fg_color #1d2021;" gtkCss;
         gtkHasOnAccent = lib.hasInfix "@define-color accent_fg_color #fbf1c7;" gtkCss;
         zellijQuoted = lib.hasInfix ''"Dark Discord" {'' zellij;
-        # Qt light 3D bevels must satisfy Light > Midlight > Mid > Dark in luminance.
-        qtLightBevelMonotonic =
-          lum qtVarsLight.qtBevel.light > lum qtVarsLight.qtBevel.midlight
-          && lum qtVarsLight.qtBevel.midlight > lum qtVarsLight.qtBevel.mid
-          && lum qtVarsLight.qtBevel.mid > lum qtVarsLight.qtBevel.dark;
+        fishHasNormal = lib.hasInfix "set -g fish_color_normal c8c7c7" fish;
+        fishHasSelection = lib.hasInfix "set -g fish_color_selection --background=242428" fish;
+        fzfNordUsesLightOn = lib.hasInfix "fg+:#eceff4" fzfNord;
+        fzfLatteUsesDarkOn = lib.hasInfix "fg+:#4c4f69" fzfLatte;
+        inherit
+          containersReadable
+          selectionReadable
+          kdeSelectionReadable
+          qtBevelMonotonicAll
+          ;
       };
     expected = {
       gtkHasOnWarning = true;
       gtkHasOnAccent = true;
       zellijQuoted = true;
-      qtLightBevelMonotonic = true;
+      fishHasNormal = true;
+      fishHasSelection = true;
+      fzfNordUsesLightOn = true;
+      fzfLatteUsesDarkOn = true;
+      containersReadable = true;
+      selectionReadable = true;
+      kdeSelectionReadable = true;
+      qtBevelMonotonicAll = true;
     };
   };
 
@@ -672,45 +948,70 @@ lib.runTests {
   };
 
   testHjemPlainAndTemplates = {
-    expr = {
-      hasGtkCss = hjemPlainEval.config.xdg.config.files ? "gtk-3.0/gtk.css";
-      hasGtk4Css = hjemPlainEval.config.xdg.config.files ? "gtk-4.0/gtk.css";
-      hasQt5ct = hjemPlainEval.config.xdg.config.files ? "qt5ct/qt5ct.conf";
-      hasQt6ct = hjemPlainEval.config.xdg.config.files ? "qt6ct/qt6ct.conf";
-      hasNoctaliaPalette = hjemPlainEval.config.xdg.config.files ? "noctalia/palettes/dark-discord.json";
-      hasNoctaliaConfig = hjemPlainEval.config.xdg.config.files ? "noctalia/config.toml";
-      hasBtop = hjemPlainEval.config.xdg.config.files ? "btop/themes/dark-discord.theme";
-      hasLuciole = hjemPlainEval.config.xdg.config.files ? "luciole/colors.toml";
-      hasUmbriel = hjemPlainEval.config.xdg.config.files ? "umbriel/kroma.toml";
-      hasKdeGlobals = hjemPlainEval.config.xdg.config.files ? "kdeglobals";
-      hasKdeScheme = hjemPlainEval.config.xdg.data.files ? "color-schemes/dark-discord.colors";
-      hasHerdr = hjemPlainEval.config.xdg.config.files ? "herdr-app/themes/dark-discord.json";
-      herdrIsCopy =
-        hjemPlainEval.config.xdg.config.files."herdr-app/themes/dark-discord.json".type == "copy";
-      hasMicro = hjemPlainEval.config.xdg.config.files ? "micro/colorschemes/dark-discord.micro";
-      customSplice = hjemPlainEval.config.xdg.config.files."myapp/config.toml".source.text;
-    };
+    expr =
+      let
+        cfgFiles = hjemPlainEval.config.xdg.config.files;
+        dataFiles = hjemPlainEval.config.xdg.data.files;
+      in
+      {
+        gtkCssRendered =
+          lib.hasInfix "@define-color accent_bg_color #5197ed;"
+            cfgFiles."gtk-3.0/gtk.css".source.text;
+        gtk4IsCopy = cfgFiles."gtk-4.0/gtk.css".type == "copy";
+        qt5ctRendered = lib.hasInfix "custom_palette=true" cfgFiles."qt5ct/qt5ct.conf".source.text;
+        qt6ctColorsRendered =
+          lib.hasInfix "[ColorScheme]"
+            cfgFiles."qt6ct/colors/dark-discord.conf".source.text;
+        hasNoctaliaPalette = cfgFiles ? "noctalia/palettes/dark-discord.json";
+        hasNoctaliaConfig = cfgFiles ? "noctalia/config.toml";
+        btopRendered =
+          lib.hasInfix ''theme[selected_fg]="#ffffff"''
+            cfgFiles."btop/themes/dark-discord.theme".source.text;
+        hasLuciole = cfgFiles ? "luciole/colors.toml";
+        lucioleRendered = (kromaLib.targets.mkLuciolePalette darkDiscord).colors.primary == "#5197ed";
+        umbrielRendered = lib.hasInfix ''focused = "#5197edFF"'' cfgFiles."umbriel/kroma.toml".source.text;
+        kdeGlobalsRendered = lib.hasInfix "ColorScheme=dark-discord" cfgFiles."kdeglobals".source.text;
+        kdeGlobalsIsCopy = cfgFiles."kdeglobals".type == "copy";
+        kdeSchemeRendered =
+          lib.hasInfix "[Colors:Selection]"
+            dataFiles."color-schemes/dark-discord.colors".source.text;
+        hasHerdr = cfgFiles ? "herdr-app/themes/dark-discord.json";
+        herdrIsCopy = cfgFiles."herdr-app/themes/dark-discord.json".type == "copy";
+        microRendered =
+          lib.hasInfix ''color-link default "#c8c7c7,#1a1a1e"''
+            cfgFiles."micro/colorschemes/dark-discord.micro".source.text;
+        customSplice = cfgFiles."myapp/config.toml".source.text;
+        disabledHjemClean =
+          hjemDisabledEval.config.xdg.data.files == { } && hjemDisabledEval.config.xdg.config.files == { };
+        headlessBridgedKdeClean =
+          headlessBridgedHjemEval.config.xdg.data.files == { }
+          && !(headlessBridgedHjemEval.config.xdg.config.files ? "kdeglobals");
+      };
     expected = {
-      hasGtkCss = true;
-      hasGtk4Css = true;
-      hasQt5ct = true;
-      hasQt6ct = true;
+      gtkCssRendered = true;
+      gtk4IsCopy = true;
+      qt5ctRendered = true;
+      qt6ctColorsRendered = true;
       hasNoctaliaPalette = true;
       hasNoctaliaConfig = false;
-      hasBtop = true;
+      btopRendered = true;
       hasLuciole = true;
-      hasUmbriel = true;
-      hasKdeGlobals = true;
-      hasKdeScheme = true;
+      lucioleRendered = true;
+      umbrielRendered = true;
+      kdeGlobalsRendered = true;
+      kdeGlobalsIsCopy = true;
+      kdeSchemeRendered = true;
       hasHerdr = true;
       herdrIsCopy = true;
-      hasMicro = true;
+      microRendered = true;
       customSplice = ''
         [colors]
         accent = "#5197ed"
         background = "#1a1a1e"
         mode = "dark"
       '';
+      disabledHjemClean = true;
+      headlessBridgedKdeClean = true;
     };
   };
 
@@ -735,7 +1036,7 @@ lib.runTests {
       yaziDroppedOldHovered = !(hjemRumEval.config.rum.programs.yazi.theme.mgr ? hovered);
       zedHasTheme = hjemRumEval.config.rum.programs.zed.themes ? "dark-discord";
       starshipPalette = hjemRumEval.config.rum.programs.starship.settings.palette;
-      starshipBlue = hjemRumEval.config.rum.programs.starship.settings.palettes.dark_discord.blue;
+      starshipBlue = hjemRumEval.config.rum.programs.starship.settings.palettes."dark-discord".blue;
       noctaliaConfigManaged = hjemRumEval.config.xdg.config.files ? "noctalia/config.toml";
       spliceAccent = hjemRumEval.config.splice.vars.kroma.semanticWithHash.accent;
     };
@@ -756,7 +1057,7 @@ lib.runTests {
       yaziHasIndicator = true;
       yaziDroppedOldHovered = true;
       zedHasTheme = true;
-      starshipPalette = "dark_discord";
+      starshipPalette = "dark-discord";
       starshipBlue = "#5197ed";
       noctaliaConfigManaged = true;
       spliceAccent = "#5197ed";
@@ -831,34 +1132,76 @@ lib.runTests {
     expr = {
       border = bridgedHmEval.config.kroma.palette.semantic.border;
       accentKept = bridgedHmEval.config.kroma.palette.semantic.accent;
-      hasGtk4 = bridgedHmEval.config.xdg.configFile ? "gtk-4.0/gtk.css";
-      hasQt6 = bridgedHmEval.config.xdg.configFile ? "qt6ct/qt6ct.conf";
-      hasKde = bridgedHmEval.config.xdg.dataFile ? "color-schemes/dark-discord.colors";
+      gtk4Rendered =
+        lib.hasInfix "@define-color accent_bg_color #5197ed;"
+          bridgedHmEval.config.xdg.configFile."gtk-4.0/gtk.css".source.text;
+      qt6Rendered =
+        lib.hasInfix "custom_palette=true"
+          bridgedHmEval.config.xdg.configFile."qt6ct/qt6ct.conf".source.text;
+      kdeSchemeRendered =
+        lib.hasInfix "ColorScheme=dark-discord"
+          bridgedHmEval.config.xdg.dataFile."color-schemes/dark-discord.colors".source.text;
+      kdeGlobalsCopiedViaActivation = bridgedHmEval.config.home.activation ? kromaKdeglobals;
+      herdrCopiedViaActivation = bridgedHmEval.config.home.activation ? kromaHerdrTheme;
+      herdrNotSymlinked = !(bridgedHmEval.config.xdg.configFile ? "herdr-app/themes/dark-discord.json");
       hasLuciole = bridgedHmEval.config.xdg.configFile ? "luciole/colors.toml";
-      hasUmbriel = bridgedHmEval.config.xdg.configFile ? "umbriel/kroma.toml";
+      umbrielRendered =
+        lib.hasInfix ''focused = "#5197edFF"''
+          bridgedHmEval.config.xdg.configFile."umbriel/kroma.toml".source.text;
+      microRendered =
+        lib.hasInfix "color-link default"
+          bridgedHmEval.config.xdg.configFile."micro/colorschemes/dark-discord.micro".source.text;
       hasNoctaliaConfig = bridgedHmEval.config.xdg.configFile ? "noctalia/config.toml";
-      hasBtop = bridgedHmEval.config.xdg.configFile ? "btop/themes/dark-discord.theme";
+      # User `.text` override on a kroma-managed HM file must win without mkDefault collision.
+      btopTextOverrideWon =
+        bridgedHmEval.config.xdg.configFile."btop/themes/dark-discord.theme".source.text
+        == "# user btop override\n";
       footBg = bridgedHmEval.config.programs.foot.settings.colors-dark.background;
+      # Kitty explicit `programs.kitty.font` must not be shadowed by `settings.font_family`/`font_size`.
+      kittyBg = bridgedHmEval.config.programs.kitty.settings.background;
+      kittyFontNotShadowed =
+        !(bridgedHmEval.config.programs.kitty.settings ? font_family)
+        && !(bridgedHmEval.config.programs.kitty.settings ? font_size);
       ghosttyTheme = bridgedHmEval.config.programs.ghostty.settings.theme;
+      alacrittyBg = bridgedHmEval.config.programs.alacritty.settings.colors.primary.background;
+      fuzzelBorder = bridgedHmEval.config.programs.fuzzel.settings.colors.border;
       starshipPalette = bridgedHmEval.config.programs.starship.settings.palette;
       yaziHasTabs = bridgedHmEval.config.programs.yazi.theme ? tabs;
       zedHasTheme = bridgedHmEval.config.programs.zed-editor.themes ? "dark-discord";
       spliceAccent = bridgedHmEval.config.splice.vars.kroma.semanticWithHash.accent;
       templateRendered = bridgedHmEval.config.xdg.configFile."hm-custom.toml".source.text;
+      # Standalone HM with gtk.enable = true + qt.qt6ctSettings + auto light polarity.
+      hmAutoLightPolarity = hmStandaloneGtkQtEval.config.kroma.polarity;
+      hmGtk3Merged = hmStandaloneGtkQtEval.config.gtk.gtk3.extraConfig.gtk-theme-name == "adw-gtk3";
+      hmGtk4NoXdgCollision = !(hmStandaloneGtkQtEval.config.xdg.configFile ? "gtk-4.0/settings.ini");
+      hmQt6Merged =
+        hmStandaloneGtkQtEval.config.qt.qt6ctSettings.Appearance.custom_option == "keep"
+        && hmStandaloneGtkQtEval.config.qt.qt6ctSettings.Appearance.custom_palette == true;
+      hmQt6NoXdgCollision = !(hmStandaloneGtkQtEval.config.xdg.configFile ? "qt6ct/qt6ct.conf");
+      hmDisabledClean =
+        hmDisabledEval.config.xdg.dataFile == { } && hmDisabledEval.config.xdg.configFile == { };
     };
     expected = {
       border = "fedcba";
       accentKept = "5197ed";
-      hasGtk4 = true;
-      hasQt6 = true;
-      hasKde = true;
+      gtk4Rendered = true;
+      qt6Rendered = true;
+      kdeSchemeRendered = true;
+      kdeGlobalsCopiedViaActivation = true;
+      herdrCopiedViaActivation = true;
+      herdrNotSymlinked = true;
       hasLuciole = true;
-      hasUmbriel = true;
+      umbrielRendered = true;
+      microRendered = true;
       hasNoctaliaConfig = true;
-      hasBtop = true;
+      btopTextOverrideWon = true;
       footBg = "1a1a1e";
+      kittyBg = "#1a1a1e";
+      kittyFontNotShadowed = true;
       ghosttyTheme = "dark-discord";
-      starshipPalette = "dark_discord";
+      alacrittyBg = "#1a1a1e";
+      fuzzelBorder = "5197edff";
+      starshipPalette = "dark-discord";
       yaziHasTabs = true;
       zedHasTheme = true;
       spliceAccent = "#5197ed";
@@ -868,6 +1211,12 @@ lib.runTests {
         background = "#1a1a1e"
         mode = "dark"
       '';
+      hmAutoLightPolarity = "light";
+      hmGtk3Merged = true;
+      hmGtk4NoXdgCollision = true;
+      hmQt6Merged = true;
+      hmQt6NoXdgCollision = true;
+      hmDisabledClean = true;
     };
   };
 }

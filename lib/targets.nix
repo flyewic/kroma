@@ -17,6 +17,10 @@ let
       s = palette.semantic;
       kdlName = builtins.replaceStrings [ "\\" "\"" ] [ "\\\\" "\\\"" ] name;
       toRgbCsv = rgb: "${toString rgb.r},${toString rgb.g},${toString rgb.b}";
+      hexToRgbCsv = hex: toRgbCsv (colors.hexToRgb hex);
+
+      darkOn = palette.darkOn or s.bg;
+      lightOn = palette.lightOn or s.fgBrightest;
 
       # Derived Material-style container tokens (matching Noctalia's 30% surface->accent mix).
       mkContainer = accent: colors.mix s.surface accent 0.30;
@@ -24,35 +28,47 @@ let
         primaryContainer = mkContainer s.accent;
         onPrimaryContainer = colors.pickOnColor {
           bg = mkContainer s.accent;
-          dark = s.onAccent;
-          light = s.fgBrightest;
+          dark = darkOn;
+          light = lightOn;
         };
         secondaryContainer = mkContainer s.secondary;
         onSecondaryContainer = colors.pickOnColor {
           bg = mkContainer s.secondary;
-          dark = s.onSecondary;
-          light = s.fgBrightest;
+          dark = darkOn;
+          light = lightOn;
         };
         tertiaryContainer = mkContainer s.tertiary;
         onTertiaryContainer = colors.pickOnColor {
           bg = mkContainer s.tertiary;
-          dark = s.onTertiary;
-          light = s.fgBrightest;
+          dark = darkOn;
+          light = lightOn;
         };
         errorContainer = mkContainer s.error;
         onErrorContainer = colors.pickOnColor {
           bg = mkContainer s.error;
-          dark = s.onError;
-          light = s.fgBrightest;
+          dark = darkOn;
+          light = lightOn;
         };
         surfaceContainerHigh = colors.mix s.surfaceContainer s.fg (if isDark then 0.06 else 0.05);
         surfaceContainerHighest = colors.mix s.surfaceContainer s.fg (if isDark then 0.12 else 0.10);
+      };
+
+      # Contrast-safe selection colors for KDE [Colors:Selection] drawn on `accent` / shifted-accent rows.
+      ensureOnAccent = role: if colors.contrastRatio s.accent role >= 4.5 then role else s.onAccent;
+      kdeSelection = {
+        selectionBgAlt = colors.mix s.accent s.surface 0.15;
+        selectionFgInactive = colors.mix s.onAccent s.accent 0.20;
+        selectionFgNegative = ensureOnAccent s.error;
+        selectionFgNeutral = ensureOnAccent s.warning;
+        selectionFgPositive = ensureOnAccent s.success;
+        selectionFgVisited = ensureOnAccent s.tertiary;
       };
     in
     {
       inherit name kdlName containers;
       containersWithHash = lib.mapAttrs (_: v: "#${v}") containers;
-      rgbCsv = lib.mapAttrs (_: toRgbCsv) palette.semanticRgb;
+      rgbCsv =
+        lib.mapAttrs (_: toRgbCsv) palette.semanticRgb // lib.mapAttrs (_: hexToRgbCsv) kdeSelection;
       inherit (palette)
         polarity
         base00
@@ -91,8 +107,8 @@ let
         if isDark then
           {
             light = s.border;
-            midlight = s.surfaceElevated;
-            mid = s.borderSubtle;
+            midlight = colors.mix s.surfaceContainer s.border 0.5;
+            mid = colors.mix s.surfaceContainer s.surfaceContainerLow 0.5;
             dark = s.surfaceContainerLow;
           }
         else
@@ -360,7 +376,7 @@ let
       input = "${s.fgBright}ff";
       match = "${s.accent}ff";
       selection = "${s.selectionBg}ff";
-      selection-text = "${s.fgBrightest}ff";
+      selection-text = "${s.selectionFg}ff";
       selection-match = "${s.accent}ff";
       counter = "${s.fgMuted}ff";
       border = "${s.accent}ff";
@@ -409,7 +425,7 @@ let
       };
       indicator = {
         current = {
-          fg = s.fgBrightest;
+          fg = s.selectionFg;
           bg = s.selectionBg;
         };
         parent = {
@@ -751,7 +767,7 @@ let
     lib.concatStringsSep " " [
       "--color=bg+:${s.selectionBg},bg:${s.bg},spinner:${s.secondary},hl:${s.accent}"
       "--color=fg:${s.fg},header:${s.fgMuted},info:${s.tertiary},pointer:${s.accent}"
-      "--color=marker:${s.success},fg+:${s.fgBrightest},prompt:${s.accent},hl+:${s.accent}"
+      "--color=marker:${s.success},fg+:${s.selectionFg},prompt:${s.accent},hl+:${s.accent}"
       "--color=border:${s.border}"
     ];
 

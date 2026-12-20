@@ -35,13 +35,18 @@ in
 
   config = lib.mkMerge [
     (lib.optionalAttrs hasXdgData {
-      xdg.data.files."color-schemes/${cfg.name}.colors".source = lib.mkIf (
-        cfg.enable && cfg.palette != null && t.enable
-      ) (lib.mkDefault schemeFile);
+      xdg.data.files = lib.mkIf (cfg.enable && cfg.palette != null && t.enable) {
+        "color-schemes/${cfg.name}.colors".source = lib.mkDefault schemeFile;
+      };
     })
 
     (lib.mkIf (cfg.enable && cfg.palette != null && t.enable && t.manageKdeglobals) {
-      xdg.config.files."kdeglobals".source = lib.mkDefault schemeFile;
+      # Copy as a writable 0644 file so KF6 apps / kwriteconfig6 can update global state cleanly.
+      xdg.config.files."kdeglobals" = {
+        source = lib.mkDefault schemeFile;
+        type = lib.mkDefault "copy";
+        permissions = lib.mkDefault "0644";
+      };
     })
   ];
 }

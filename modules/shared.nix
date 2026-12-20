@@ -76,8 +76,10 @@ in
         "dark"
         "light"
       ];
-      default = "dark";
-      description = "Theme polarity (dark or light).";
+      default =
+        if builtins.isAttrs cfg.scheme then cfg.scheme.polarity or cfg.scheme.variant or "dark" else "dark";
+      defaultText = lib.literalExpression ''scheme.polarity or scheme.variant or "dark"'';
+      description = "Theme polarity (dark or light). Defaults to the scheme's `polarity` / `variant` when provided.";
     };
 
     scheme = lib.mkOption {
