@@ -62,9 +62,17 @@ let
                 type = lib.types.str;
                 default = "symlink";
               };
+              permissions = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+              };
             };
           }
         );
+        default = { };
+      };
+      xdg.data.files = lib.mkOption {
+        type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
         default = { };
       };
       files = lib.mkOption {
@@ -150,6 +158,13 @@ let
             type = lib.types.attrsOf lib.types.anything;
             default = { };
           };
+          settings = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+        };
+        starship = {
+          enable = lib.mkEnableOption "starship";
           settings = lib.mkOption {
             type = lib.types.attrsOf lib.types.anything;
             default = { };
@@ -242,6 +257,10 @@ let
           fonts.sizes.terminal = 13;
           targets.btop.enable = true;
           targets.noctalia.enable = true;
+          targets.luciole.enable = true;
+          targets.umbriel.enable = true;
+          targets.herdr.enable = true;
+          targets.micro.enable = true;
           templates.xdgConfigFiles."myapp/config.toml" = ./fixtures/custom.toml;
         };
       }
@@ -290,6 +309,7 @@ let
           theme.mgr.cwd.fg = "#ffffff";
         };
         rum.programs.zed.enable = true;
+        rum.programs.starship.enable = true;
       }
     ];
   };
@@ -540,6 +560,13 @@ lib.runTests {
       hasNoctaliaPalette = hjemPlainEval.config.xdg.config.files ? "noctalia/palettes/dark-discord.json";
       hasNoctaliaConfig = hjemPlainEval.config.xdg.config.files ? "noctalia/config.toml";
       hasBtop = hjemPlainEval.config.xdg.config.files ? "btop/themes/dark-discord.theme";
+      hasLuciole = hjemPlainEval.config.xdg.config.files ? "luciole/colors.toml";
+      hasUmbriel = hjemPlainEval.config.xdg.config.files ? "umbriel/kroma.toml";
+      hasKdeGlobals = hjemPlainEval.config.xdg.config.files ? "kdeglobals";
+      hasKdeScheme = hjemPlainEval.config.xdg.data.files ? "color-schemes/dark-discord.colors";
+      hasHerdr = hjemPlainEval.config.xdg.config.files ? "herdr-app/themes/dark-discord.json";
+      herdrIsCopy = hjemPlainEval.config.xdg.config.files."herdr-app/themes/dark-discord.json".type == "copy";
+      hasMicro = hjemPlainEval.config.xdg.config.files ? "micro/colorschemes/dark-discord.micro";
       customSplice = hjemPlainEval.config.xdg.config.files."myapp/config.toml".source.text;
     };
     expected = {
@@ -550,6 +577,13 @@ lib.runTests {
       hasNoctaliaPalette = true;
       hasNoctaliaConfig = false;
       hasBtop = true;
+      hasLuciole = true;
+      hasUmbriel = true;
+      hasKdeGlobals = true;
+      hasKdeScheme = true;
+      hasHerdr = true;
+      herdrIsCopy = true;
+      hasMicro = true;
       customSplice = ''
         [colors]
         accent = "#5197ed"
@@ -579,6 +613,8 @@ lib.runTests {
       yaziHasIndicator = hjemRumEval.config.rum.programs.yazi.theme ? indicator;
       yaziDroppedOldHovered = !(hjemRumEval.config.rum.programs.yazi.theme.mgr ? hovered);
       zedHasTheme = hjemRumEval.config.rum.programs.zed.themes ? "dark-discord";
+      starshipPalette = hjemRumEval.config.rum.programs.starship.settings.palette;
+      starshipBlue = hjemRumEval.config.rum.programs.starship.settings.palettes.dark_discord.blue;
       noctaliaConfigManaged = hjemRumEval.config.xdg.config.files ? "noctalia/config.toml";
       spliceAccent = hjemRumEval.config.splice.vars.kroma.semanticWithHash.accent;
     };
@@ -599,6 +635,8 @@ lib.runTests {
       yaziHasIndicator = true;
       yaziDroppedOldHovered = true;
       zedHasTheme = true;
+      starshipPalette = "dark_discord";
+      starshipBlue = "#5197ed";
       noctaliaConfigManaged = true;
       spliceAccent = "#5197ed";
     };

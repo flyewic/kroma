@@ -108,10 +108,15 @@ in
 **Hjem (`hjemModules.default`)**:
 - `gtk` (GTK3 `adw-gtk3` + GTK4 libadwaita CSS via `xdg.config.files`, or merges into `rum.misc.gtk` if explicitly enabled)
 - `qt` (`qt5ct` + `qt6ct` configs and 21-role Fusion QPalette color schemes)
+- `kde` (KDE KColorScheme `color-schemes/<name>.colors` + `kdeglobals` for Kate, Haruna, KDE Connect, etc.)
 - `noctalia` (Noctalia v5 Format 2 custom palette JSON; opt-in via `enable = true` or `manageConfig = true`)
-- `foot`, `kitty`, `ghostty`, `alacritty`, `fuzzel`, `yazi`, `zed` (auto-enabled when `rum.programs.<name>.enable`)
-- `btop` (`$XDG_CONFIG_HOME/btop/themes/<name>.theme`; opt-in via `enable = true`)
+- `luciole` (Luciole 28-role `$XDG_CONFIG_HOME/luciole/colors.toml`; opt-in via `enable = true`)
+- `umbriel` (Umbriel `$XDG_CONFIG_HOME/umbriel/kroma.toml`; opt-in via `enable = true`)
+- `foot`, `kitty`, `ghostty`, `alacritty`, `fuzzel`, `starship`, `yazi`, `zed` (auto-enabled when `rum.programs.<name>.enable`)
+- `btop`, `herdr`, `micro` (opt-in via `enable = true`)
 - `splice` (auto-populates `splice.vars.kroma` when `nix-splice` is loaded)
+
+Pure generators in `kroma.lib.targets` also include `mkZellijTheme`, `mkFishColors`, and `mkFzfOpts` for portable `nix-wrapper-modules`.
 
 ## Built-in palettes
 

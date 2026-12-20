@@ -16,9 +16,43 @@ let
       isDark = palette.polarity == "dark";
       s = palette.semantic;
       kdlName = builtins.replaceStrings [ "\\" "\"" ] [ "\\\\" "\\\"" ] name;
+      toRgbCsv = rgb: "${toString rgb.r},${toString rgb.g},${toString rgb.b}";
+
+      # Derived Material-style container tokens (matching Noctalia's 30% surface->accent mix).
+      mkContainer = accent: colors.mix s.surface accent 0.30;
+      containers = {
+        primaryContainer = mkContainer s.accent;
+        onPrimaryContainer = colors.pickOnColor {
+          bg = mkContainer s.accent;
+          dark = s.onAccent;
+          light = s.fgBrightest;
+        };
+        secondaryContainer = mkContainer s.secondary;
+        onSecondaryContainer = colors.pickOnColor {
+          bg = mkContainer s.secondary;
+          dark = s.onSecondary;
+          light = s.fgBrightest;
+        };
+        tertiaryContainer = mkContainer s.tertiary;
+        onTertiaryContainer = colors.pickOnColor {
+          bg = mkContainer s.tertiary;
+          dark = s.onTertiary;
+          light = s.fgBrightest;
+        };
+        errorContainer = mkContainer s.error;
+        onErrorContainer = colors.pickOnColor {
+          bg = mkContainer s.error;
+          dark = s.onError;
+          light = s.fgBrightest;
+        };
+        surfaceContainerHigh = colors.mix s.surfaceContainer s.fg (if isDark then 0.06 else 0.05);
+        surfaceContainerHighest = colors.mix s.surfaceContainer s.fg (if isDark then 0.12 else 0.10);
+      };
     in
     {
-      inherit name kdlName;
+      inherit name kdlName containers;
+      containersWithHash = lib.mapAttrs (_: v: "#${v}") containers;
+      rgbCsv = lib.mapAttrs (_: toRgbCsv) palette.semanticRgb;
       inherit (palette)
         polarity
         base00
@@ -545,6 +579,183 @@ let
       ];
     };
 
+  # Luciole 28-role TOML palette (`[colors]`, `[dark]`, `[light]`, verified against luciole 1.2.0).
+  mkLuciolePalette =
+    palette:
+    let
+      vars = mkTemplateVars { inherit palette; };
+      s = palette.semanticWithHash;
+      c = vars.containersWithHash;
+      roles = {
+        primary = s.accent;
+        on_primary = s.onAccent;
+        primary_container = c.primaryContainer;
+        on_primary_container = c.onPrimaryContainer;
+        secondary = s.secondary;
+        on_secondary = s.onSecondary;
+        secondary_container = c.secondaryContainer;
+        on_secondary_container = c.onSecondaryContainer;
+        tertiary = s.tertiary;
+        on_tertiary = s.onTertiary;
+        tertiary_container = c.tertiaryContainer;
+        on_tertiary_container = c.onTertiaryContainer;
+        error = s.error;
+        on_error = s.onError;
+        error_container = c.errorContainer;
+        on_error_container = c.onErrorContainer;
+        surface = s.surface;
+        on_surface = s.fg;
+        on_surface_variant = s.fgMuted;
+        surface_container_low = s.surfaceContainerLow;
+        surface_container = s.surfaceContainer;
+        surface_container_high = c.surfaceContainerHigh;
+        surface_container_highest = c.surfaceContainerHighest;
+        outline_variant = s.border;
+        shadow = s.shadow;
+        scrim = s.shadow;
+        hover = s.hover;
+        on_hover = s.onHover;
+      };
+    in
+    {
+      colors = roles;
+      dark = roles;
+      light = roles;
+    };
+
+  mkUmbrielTheme = palette: (mkRenderer { inherit palette; }).renderFile ../templates/umbriel.toml;
+
+  mkKdeColorScheme =
+    {
+      palette,
+      name ? palette.name,
+    }:
+    (mkRenderer { inherit palette name; }).renderFile ../templates/kde.colors;
+
+  mkMicroColorscheme =
+    palette: (mkRenderer { inherit palette; }).renderFile ../templates/micro.micro;
+
+  mkStarshipPalette =
+    palette:
+    let
+      s = palette.semanticWithHash;
+    in
+    {
+      blue = s.accent;
+      cyan = s.secondary;
+      green = s.success;
+      yellow = s.warning;
+      orange = s.orange;
+      red = s.error;
+      purple = s.tertiary;
+      rose = s.magenta;
+      magenta = s.magenta;
+      muted = s.fgMuted;
+      subtle = s.fgSubtle;
+      fg = s.fg;
+      bg = s.bg;
+      accent = s.accent;
+      surface = s.surfaceContainer;
+      border = s.border;
+    };
+
+  mkHerdrTheme =
+    palette:
+    let
+      s = palette.semanticWithHash;
+      a = palette.ansiWithHash;
+    in
+    {
+      background = s.bg;
+      foreground = s.fg;
+      selection = s.selectionBg;
+      cursor = s.accent;
+      ansi = [
+        a.normal.black
+        a.normal.red
+        a.normal.green
+        a.normal.yellow
+        a.normal.blue
+        a.normal.magenta
+        a.normal.cyan
+        a.normal.white
+        a.bright.black
+        a.bright.red
+        a.bright.green
+        a.bright.yellow
+        a.bright.blue
+        a.bright.magenta
+        a.bright.cyan
+        a.bright.white
+      ];
+      colors = {
+        background = s.bg;
+        foreground = s.fg;
+        canvas = s.surfaceContainerLow;
+        surface = s.surface;
+        chrome = s.surface;
+        popover = s.surface;
+        raised = s.surfaceContainer;
+        hover = s.hover;
+        selected = s.selectionBg;
+        border = s.border;
+        input = s.surfaceElevated;
+        muted = s.fgMuted;
+        dim = s.fgSubtle;
+        accent = s.accent;
+        accent_foreground = s.onAccent;
+        solid = s.accent;
+        solid_foreground = s.onAccent;
+        selection = s.selectionBg;
+        ring = s.accent;
+        working = s.accent;
+        blocked = s.error;
+        done = s.success;
+        idle = s.fgMuted;
+        unknown = s.fgSubtle;
+      };
+    };
+
+  mkFishColors =
+    palette:
+    let
+      s = palette.semantic;
+    in
+    ''
+      set -g fish_color_normal ${s.fg}
+      set -g fish_color_command ${s.accent}
+      set -g fish_color_keyword ${s.tertiary}
+      set -g fish_color_quote ${s.success}
+      set -g fish_color_redirection ${s.secondary}
+      set -g fish_color_end ${s.orange}
+      set -g fish_color_error ${s.error}
+      set -g fish_color_param ${s.fg}
+      set -g fish_color_comment ${s.fgSubtle}
+      set -g fish_color_selection --background=${s.selectionBg}
+      set -g fish_color_search_match --background=${s.selectionBg}
+      set -g fish_color_operator ${s.secondary}
+      set -g fish_color_escape ${s.magenta}
+      set -g fish_color_autosuggestion ${s.fgMuted}
+      set -g fish_color_cancel ${s.error}
+      set -g fish_pager_color_progress ${s.fgMuted}
+      set -g fish_pager_color_prefix ${s.accent}
+      set -g fish_pager_color_completion ${s.fg}
+      set -g fish_pager_color_description ${s.fgMuted}
+      set -g fish_pager_color_selected_background --background=${s.selectionBg}
+    '';
+
+  mkFzfOpts =
+    palette:
+    let
+      s = palette.semanticWithHash;
+    in
+    lib.concatStringsSep " " [
+      "--color=bg+:${s.selectionBg},bg:${s.bg},spinner:${s.secondary},hl:${s.accent}"
+      "--color=fg:${s.fg},header:${s.fgMuted},info:${s.tertiary},pointer:${s.accent}"
+      "--color=marker:${s.success},fg+:${s.fgBrightest},prompt:${s.accent},hl+:${s.accent}"
+      "--color=border:${s.border}"
+    ];
+
   # 16 Linux virtual console colors (bare 6-hex strings).
   mkConsoleColors =
     palette:
@@ -576,6 +787,14 @@ in
     mkRenderer
     mkNoctaliaPalette
     mkNoctaliaGreeterPalette
+    mkLuciolePalette
+    mkUmbrielTheme
+    mkKdeColorScheme
+    mkMicroColorscheme
+    mkStarshipPalette
+    mkHerdrTheme
+    mkFishColors
+    mkFzfOpts
     mkGtkCss
     mkQtctColors
     mkBtopTheme

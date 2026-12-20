@@ -1,0 +1,55 @@
+# Umbriel colors rendered by kroma + nix-splice.
+# Include from umbriel/config.toml via:
+#   [include.optional]
+#   files = ["kroma.toml"]
+
+[colors]
+background = "#@kroma:semantic.surfaceContainer@FF"
+text_primary = "#@kroma:semantic.fg@FF"
+text_muted = "#@kroma:semantic.fgMuted@FF"
+accent_primary = "#@kroma:semantic.accent@FF"
+accent_secondary = "#@kroma:semantic.secondary@FF"
+warning = "#@kroma:semantic.warning@FF"
+error = "#@kroma:semantic.error@FF"
+insert_hint = "#@kroma:semantic.tertiary@80"
+backdrop = "#@kroma:semantic.surfaceContainerLow@FF"
+
+[colors.border]
+focused = "#@kroma:semantic.accent@FF"
+unfocused = "#@kroma:semantic.border@FF"
+outer = "#@kroma:semantic.bg@FF"
+
+[colors.overview]
+background_tint = "#@kroma:semantic.shadow@88"
+badge = "#@kroma:semantic.accent@FF"
+workspace_background = "#@kroma:semantic.surface@FF"
+
+[colors.tab_bar]
+background = "#@kroma:semantic.surfaceContainer@FF"
+text = "#@kroma:semantic.fgMuted@FF"
+active = "#@kroma:semantic.accent@FF"
+active_text = "#@kroma:semantic.onAccent@FF"
+active_unfocused = "#@kroma:semantic.surfaceContainerLow@FF"
+active_unfocused_text = "#@kroma:semantic.fg@FF"
+urgent = "#@kroma:semantic.error@FF"
+urgent_text = "#@kroma:semantic.onError@FF"
+
+[colors.title_bar]
+background = "#@kroma:semantic.surfaceContainer@FF"
+background_unfocused = "#@kroma:semantic.surface@FF"
+text = "#@kroma:semantic.fg@FF"
+text_unfocused = "#@kroma:semantic.fgMuted@FF"
+close = "#@kroma:semantic.error@FF"
+close_glyph = "#@kroma:semantic.onError@FF"
+close_glyph_hover = "#@kroma:semantic.onError@FF"
+maximize = "#@kroma:semantic.accent@FF"
+maximize_glyph = "#@kroma:semantic.onAccent@FF"
+maximize_glyph_hover = "#@kroma:semantic.onAccent@FF"
+minimize = "#@kroma:semantic.secondary@FF"
+minimize_glyph = "#@kroma:semantic.onSecondary@FF"
+minimize_glyph_hover = "#@kroma:semantic.onSecondary@FF"
+
+[[window_rule]]
+match.is_scratchpad = true
+border_color_focused = "#@kroma:semantic.tertiary@FF"
+border_color_unfocused = "#@kroma:containers.tertiaryContainer@FF"
