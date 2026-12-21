@@ -110,6 +110,7 @@ in
     (import ./targets/nixos/console.nix { inherit kromaLib; })
     (import ./targets/nixos/fontconfig.nix)
     (import ./targets/nixos/gtk.nix)
+    (import ./targets/nixos/limine.nix { inherit kromaLib; })
     (import ./targets/nixos/qt.nix)
     (import ./targets/nixos/noctalia-greeter.nix { inherit kromaLib; })
   ];

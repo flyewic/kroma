@@ -285,6 +285,23 @@ let
         };
       };
       xdg.portal.enable = lib.mkEnableOption "xdg portal";
+      boot.loader.limine = {
+        enable = lib.mkEnableOption "limine";
+        style = {
+          backdrop = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+          };
+          interface = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+          graphicalTerminal = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+        };
+      };
       services = {
         xserver.enable = lib.mkEnableOption "xserver";
         greetd.enable = lib.mkEnableOption "greetd";
@@ -618,9 +635,14 @@ let
           # Partial override on greeter palette must keep sibling roles.
           settings.appearance.palette.primary = "#ff0000";
         };
+        boot.loader.limine = {
+          enable = true;
+          style.interface.brandingColor = "ff0000";
+        };
         kroma = {
           enable = true;
           name = "dark-discord";
+          targets.limine.transparency = "50";
           scheme = kromaLib.palettes.dark-discord;
           semantic = {
             accent = "5197ed";
@@ -1241,6 +1263,11 @@ lib.runTests {
         nixosGraphicalEval.config.services.displayManager.noctalia-greeter.settings.appearance.palette.primary;
       greeterSiblingKept =
         nixosGraphicalEval.config.services.displayManager.noctalia-greeter.settings.appearance.palette.surface_variant;
+      limineBackdrop = nixosGraphicalEval.config.boot.loader.limine.style.backdrop;
+      limineBg = nixosGraphicalEval.config.boot.loader.limine.style.graphicalTerminal.background;
+      limineBrandingOverride = nixosGraphicalEval.config.boot.loader.limine.style.interface.brandingColor;
+      limineHelpKept = nixosGraphicalEval.config.boot.loader.limine.style.interface.helpColor;
+      limineHeadlessOff = !nixosHeadlessEval.config.kroma.targets.limine.enable;
       etcRendered = nixosGraphicalEval.config.environment.etc."kroma-test.toml".source.text;
       # End-to-end bridge: user override on `semantic.border` must keep NixOS `semantic.accent` and `ansi.normal.red`.
       bridgedBorder = bridgedHjemEval.config.kroma.palette.semantic.border;
@@ -1274,6 +1301,11 @@ lib.runTests {
       qtGraphical = true;
       greeterPrimaryOverride = "#ff0000";
       greeterSiblingKept = "#242428";
+      limineBackdrop = "1a1a1e";
+      limineBg = "501a1a1e";
+      limineBrandingOverride = "ff0000";
+      limineHelpKept = "84848c";
+      limineHeadlessOff = true;
       etcRendered = ''
         [colors]
         accent = "#5197ed"

@@ -102,6 +102,7 @@ in
 - `console` (`console.colors`)
 - `fontconfig` (`fonts.packages` + `fonts.fontconfig.defaultFonts`)
 - `gtk` (`programs.dconf` + `adw-gtk3`, auto-enabled on graphical hosts)
+- `limine` (`boot.loader.limine.style` colors, auto-enabled when `boot.loader.limine.enable`)
 - `qt` (`qt.enable`, `qt.platformTheme = "qt5ct"` which also enables `qt6ct`, auto-enabled on graphical hosts)
 - `noctalia-greeter` (auto-enabled when `services.displayManager.noctalia-greeter.enable`)
 - `splice` (auto-populates `splice.vars.kroma` when `nix-splice` is loaded)
