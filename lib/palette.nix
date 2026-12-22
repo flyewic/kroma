@@ -182,16 +182,29 @@ let
       schemeSemantic = resolved.semantic or { };
       overrides = lib.mapAttrs (_: normalizeHex) (schemeSemantic // semantic);
 
+      resolvedSurfaceContainer = overrides.surfaceContainer or defaultSurfaceContainer;
+      resolvedFg = overrides.fg or base.base05;
+      defaultHover =
+        if base.base02 != resolvedSurfaceContainer then
+          base.base02
+        else
+          mix resolvedSurfaceContainer resolvedFg (if isDark then 0.08 else 0.06);
+      defaultSelectionBg =
+        if base.base02 != resolvedSurfaceContainer then
+          base.base02
+        else
+          mix resolvedSurfaceContainer resolvedFg (if isDark then 0.14 else 0.12);
+
       # Resolve base semantic roles first so derived `on*` contrast roles respect user overrides.
       baseSemantic = {
         bg = overrides.bg or base.base00;
         bgAlt = overrides.bgAlt or base.base01;
         surface = overrides.surface or base.base00;
-        surfaceContainer = overrides.surfaceContainer or defaultSurfaceContainer;
+        surfaceContainer = resolvedSurfaceContainer;
         surfaceContainerLow = overrides.surfaceContainerLow or defaultSurfaceContainerLow;
         surfaceElevated = overrides.surfaceElevated or base.base02;
 
-        fg = overrides.fg or base.base05;
+        fg = resolvedFg;
         fgMuted = overrides.fgMuted or base.base04;
         fgSubtle = overrides.fgSubtle or base.base03;
         fgBright = overrides.fgBright or base.base06;
@@ -211,8 +224,8 @@ let
         borderSubtle = overrides.borderSubtle or base.base02;
         shadow = overrides.shadow or "000000";
 
-        hover = overrides.hover or base.base02;
-        selectionBg = overrides.selectionBg or base.base02;
+        hover = overrides.hover or defaultHover;
+        selectionBg = overrides.selectionBg or defaultSelectionBg;
         cursor = overrides.cursor or base.base05;
         cursorText = overrides.cursorText or base.base00;
       };

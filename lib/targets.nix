@@ -692,8 +692,10 @@ let
             "border.disabled" = s.borderSubtle;
             "element.background" = s.surfaceContainer;
             "element.hover" = s.hover;
+            "element.active" = s.selectionBg;
             "element.selected" = s.selectionBg;
             "ghost_element.hover" = s.hover;
+            "ghost_element.active" = s.selectionBg;
             "ghost_element.selected" = s.selectionBg;
             "text" = s.fg;
             "text.muted" = s.fgMuted;

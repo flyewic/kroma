@@ -1042,13 +1042,26 @@ lib.runTests {
         zedHasPlayers =
           builtins.length
             (builtins.head (kromaLib.targets.mkZedTheme { palette = darkDiscord; }).themes).style.players >= 6;
+        zedHighlightsDistinct = builtins.all (
+          p:
+          let
+            style = (builtins.head (kromaLib.targets.mkZedTheme { palette = p; }).themes).style;
+            elevated = style."elevated_surface.background";
+          in
+          style."element.hover" != elevated
+          && style."element.active" != elevated
+          && style."element.selected" != elevated
+          && style."ghost_element.hover" != elevated
+          && style."ghost_element.active" != elevated
+          && style."ghost_element.selected" != elevated
+        ) allPalettes;
         yaziHasIconAndFiletype =
           let
             y = kromaLib.targets.mkYaziTheme darkDiscord;
           in
           y ? icon && y ? filetype && y ? pick && y ? which && y.mgr ? count_selected;
         fishHasNormal = lib.hasInfix "set -g fish_color_normal c8c7c7" fish;
-        fishHasSelection = lib.hasInfix "set -g fish_color_selection --background=242428" fish;
+        fishHasSelection = lib.hasInfix "set -g fish_color_selection --background=${darkDiscord.semantic.selectionBg}" fish;
         fzfNordUsesLightOn = lib.hasInfix "fg+:#eceff4" fzfNord;
         fzfLatteUsesDarkOn = lib.hasInfix "fg+:#4c4f69" fzfLatte;
         inherit
@@ -1065,6 +1078,7 @@ lib.runTests {
       zellijStructured = true;
       btopAvailableFixed = true;
       zedHasPlayers = true;
+      zedHighlightsDistinct = true;
       yaziHasIconAndFiletype = true;
       fishHasNormal = true;
       fishHasSelection = true;
