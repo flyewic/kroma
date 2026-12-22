@@ -23,6 +23,7 @@
       surface = "1a1a1e";
       surfaceContainer = "242428";
       surfaceContainerLow = "121214";
+      secondary = "7a9cc6";
       border = "323238";
       borderSubtle = "242428";
     };
