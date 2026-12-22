@@ -1,5 +1,10 @@
 { kromaLib, spliceLib }:
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  options,
+  ...
+}:
 let
   cfg = config.kroma;
 
@@ -284,19 +289,30 @@ in
     };
   };
 
-  config = {
-    kroma = {
-      icons.active = activeIconTheme;
-      palette = computedPalette;
-      vars = computedVars;
-      inherit (renderer)
-        render
-        renderWith
-        renderFile
-        renderFileWith
-        renderDir
-        renderDirWith
-        ;
-    };
-  };
+  config = lib.mkMerge [
+    {
+      kroma = {
+        icons.active = activeIconTheme;
+        palette = computedPalette;
+        vars = computedVars;
+        inherit (renderer)
+          render
+          renderWith
+          renderFile
+          renderFileWith
+          renderDir
+          renderDirWith
+          ;
+      };
+    }
+
+    (lib.optionalAttrs (options ? assertions) {
+      assertions = [
+        {
+          assertion = !cfg.enable || cfg.scheme != null;
+          message = "kroma.enable is true, but kroma.scheme is null. Set kroma.scheme to a base16 attrset (e.g. kroma.lib.palettes.dark-discord) or YAML path.";
+        }
+      ];
+    })
+  ];
 }

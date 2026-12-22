@@ -1,5 +1,5 @@
 {
-  description = "Declarative, composable theming for NixOS, Hjem, and hjem-rum";
+  description = "Declarative, composable theming for NixOS, Hjem, hjem-rum, and Home Manager";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -45,7 +45,6 @@
               lib
               pkgs
               kromaLib
-              spliceLib
               self
               ;
           };
@@ -56,6 +55,37 @@
               pkgs.runCommand "kroma-tests" { } "touch $out"
             else
               throw "kroma test failures:\n${lib.generators.toPretty { } tests}";
+
+          formatting = pkgs.runCommand "kroma-formatting" { } ''
+            find ${self} -name '*.nix' -print0 | xargs -0 ${pkgs.nixfmt}/bin/nixfmt --check
+            touch $out
+          '';
+
+          statix = pkgs.runCommand "kroma-statix" { } ''
+            ${pkgs.statix}/bin/statix check ${self}
+            touch $out
+          '';
+
+          deadnix = pkgs.runCommand "kroma-deadnix" { } ''
+            ${pkgs.deadnix}/bin/deadnix --fail ${self}
+            touch $out
+          '';
+        }
+      );
+
+      devShells = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        {
+          default = pkgs.mkShellNoCC {
+            packages = with pkgs; [
+              nixfmt-tree
+              statix
+              deadnix
+            ];
+          };
         }
       );
 

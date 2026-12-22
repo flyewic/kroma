@@ -3,7 +3,7 @@ let
   colors = import ./colors.nix { inherit lib; };
   palette = import ./palette.nix { inherit lib colors; };
   palettes = import ./palettes.nix;
-  targets = import ./targets.nix { inherit lib colors spliceLib; };
+  targets = import ./targets { inherit lib colors spliceLib; };
 in
 {
   inherit
@@ -18,9 +18,9 @@ in
     fromBase16Yaml
     isYamlPath
     resolveScheme
-    normalizeHex
     ;
   inherit (colors)
+    normalizeHex
     hexToRgb
     rgbToHex
     mix

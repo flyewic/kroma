@@ -1,0 +1,42 @@
+/* Steam CSS color variables (Adwaita-for-Steam / Millennium) rendered by kroma. */
+
+:root {
+  --adw-accent-bg-rgb: @kroma:rgbCsv.accent@;
+  --adw-accent-fg-rgb: @kroma:rgbCsv.onAccent@;
+  --adw-accent-rgb: @kroma:rgbCsv.accent@;
+
+  --adw-destructive-bg-rgb: @kroma:rgbCsv.error@;
+  --adw-destructive-fg-rgb: @kroma:rgbCsv.onError@;
+  --adw-destructive-rgb: @kroma:rgbCsv.error@;
+
+  --adw-success-bg-rgb: @kroma:rgbCsv.success@;
+  --adw-success-fg-rgb: @kroma:rgbCsv.onSuccess@;
+  --adw-success-rgb: @kroma:rgbCsv.success@;
+
+  --adw-warning-bg-rgb: @kroma:rgbCsv.warning@;
+  --adw-warning-fg-rgb: @kroma:rgbCsv.onWarning@;
+  --adw-warning-rgb: @kroma:rgbCsv.warning@;
+
+  --adw-error-bg-rgb: @kroma:rgbCsv.error@;
+  --adw-error-fg-rgb: @kroma:rgbCsv.onError@;
+  --adw-error-rgb: @kroma:rgbCsv.error@;
+
+  --adw-window-bg-rgb: @kroma:rgbCsv.bg@;
+  --adw-window-fg-rgb: @kroma:rgbCsv.fg@;
+
+  --adw-view-bg-rgb: @kroma:rgbCsv.surfaceContainerLow@;
+  --adw-view-fg-rgb: @kroma:rgbCsv.fg@;
+
+  --adw-headerbar-bg-rgb: @kroma:rgbCsv.surfaceContainerLow@;
+  --adw-headerbar-fg-rgb: @kroma:rgbCsv.fg@;
+  --adw-headerbar-backdrop-rgb: @kroma:rgbCsv.bg@;
+
+  --adw-card-bg-rgb: @kroma:rgbCsv.surfaceContainer@;
+  --adw-card-fg-rgb: @kroma:rgbCsv.fg@;
+
+  --adw-dialog-bg-rgb: @kroma:rgbCsv.surfaceContainer@;
+  --adw-dialog-fg-rgb: @kroma:rgbCsv.fg@;
+
+  --adw-popover-bg-rgb: @kroma:rgbCsv.surfaceContainer@;
+  --adw-popover-fg-rgb: @kroma:rgbCsv.fg@;
+}

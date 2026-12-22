@@ -52,7 +52,7 @@ let
       stripInlineComment =
         raw:
         let
-          trimmed = lib.strings.trim raw;
+          trimmed = lib.trim raw;
           quoted = builtins.match ''^"([^"]*)"([[:space:]]*#.*)?$'' trimmed;
           singleQuoted = builtins.match "^'([^']*)'([[:space:]]*#.*)?$" trimmed;
           unquoted = builtins.match "^([^#]+)(#.*)?$" trimmed;
@@ -62,7 +62,7 @@ let
         else if singleQuoted != null then
           builtins.elemAt singleQuoted 0
         else if unquoted != null then
-          lib.strings.trim (builtins.elemAt unquoted 0)
+          lib.trim (builtins.elemAt unquoted 0)
         else
           trimmed;
 
@@ -243,47 +243,23 @@ let
       darkOn = darkestOf neutrals;
       lightOn = lightestOf neutrals;
 
+      on =
+        bg:
+        pickOnColor {
+          inherit bg;
+          dark = darkOn;
+          light = lightOn;
+        };
+
       derivedOn = {
-        onAccent = pickOnColor {
-          bg = baseSemantic.accent;
-          dark = darkOn;
-          light = lightOn;
-        };
-        onSecondary = pickOnColor {
-          bg = baseSemantic.secondary;
-          dark = darkOn;
-          light = lightOn;
-        };
-        onTertiary = pickOnColor {
-          bg = baseSemantic.tertiary;
-          dark = darkOn;
-          light = lightOn;
-        };
-        onError = pickOnColor {
-          bg = baseSemantic.error;
-          dark = darkOn;
-          light = lightOn;
-        };
-        onSuccess = pickOnColor {
-          bg = baseSemantic.success;
-          dark = darkOn;
-          light = lightOn;
-        };
-        onWarning = pickOnColor {
-          bg = baseSemantic.warning;
-          dark = darkOn;
-          light = lightOn;
-        };
-        onHover = pickOnColor {
-          bg = baseSemantic.hover;
-          dark = darkOn;
-          light = lightOn;
-        };
-        selectionFg = pickOnColor {
-          bg = baseSemantic.selectionBg;
-          dark = darkOn;
-          light = lightOn;
-        };
+        onAccent = on baseSemantic.accent;
+        onSecondary = on baseSemantic.secondary;
+        onTertiary = on baseSemantic.tertiary;
+        onError = on baseSemantic.error;
+        onSuccess = on baseSemantic.success;
+        onWarning = on baseSemantic.warning;
+        onHover = on baseSemantic.hover;
+        selectionFg = on baseSemantic.selectionBg;
       };
 
       mergedSemantic = baseSemantic // derivedOn // overrides;

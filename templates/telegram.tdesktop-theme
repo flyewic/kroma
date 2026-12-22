@@ -1,0 +1,64 @@
+// Telegram Desktop theme rendered by kroma (@kroma:name@)
+
+windowBg: @kroma:semanticWithHash.bg@;
+windowFg: @kroma:semanticWithHash.fg@;
+windowBgOver: @kroma:semanticWithHash.hover@;
+windowBgRipple: @kroma:semanticWithHash.selectionBg@;
+windowFgOver: @kroma:semanticWithHash.fgBright@;
+windowSubTextFg: @kroma:semanticWithHash.fgMuted@;
+windowSubTextFgOver: @kroma:semanticWithHash.fg@;
+windowBoldFg: @kroma:semanticWithHash.fgBright@;
+windowBoldFgOver: @kroma:semanticWithHash.fgBrightest@;
+windowBgActive: @kroma:semanticWithHash.accent@;
+windowFgActive: @kroma:semanticWithHash.onAccent@;
+windowActiveTextFg: @kroma:semanticWithHash.accent@;
+windowShadowFg: @kroma:semanticWithHash.shadow@;
+windowShadowFgFallback: @kroma:semanticWithHash.shadow@;
+
+dialogsBg: @kroma:semanticWithHash.surfaceContainerLow@;
+dialogsNameFg: @kroma:semanticWithHash.fgBright@;
+dialogsTextFg: @kroma:semanticWithHash.fgMuted@;
+dialogsDateFg: @kroma:semanticWithHash.fgSubtle@;
+dialogsBgOver: @kroma:semanticWithHash.hover@;
+dialogsBgActive: @kroma:semanticWithHash.selectionBg@;
+dialogsNameFgActive: @kroma:semanticWithHash.selectionFg@;
+dialogsTextFgActive: @kroma:semanticWithHash.selectionFg@;
+dialogsUnreadBg: @kroma:semanticWithHash.accent@;
+dialogsUnreadFg: @kroma:semanticWithHash.onAccent@;
+dialogsUnreadBgMuted: @kroma:semanticWithHash.border@;
+dialogsUnreadFgMuted: @kroma:semanticWithHash.fg@;
+dialogsSentIconFg: @kroma:semanticWithHash.accent@;
+dialogsOnlineBadgeFg: @kroma:semanticWithHash.success@;
+
+historyComposeAreaBg: @kroma:semanticWithHash.surfaceContainerLow@;
+historyComposeAreaFg: @kroma:semanticWithHash.fg@;
+historyComposeIconFg: @kroma:semanticWithHash.fgMuted@;
+historyComposeIconFgOver: @kroma:semanticWithHash.accent@;
+historySendIconFg: @kroma:semanticWithHash.accent@;
+historySendIconFgOver: @kroma:semanticWithHash.fgBright@;
+historyPinnedBg: @kroma:semanticWithHash.surfaceContainerLow@;
+
+msgInBg: @kroma:semanticWithHash.surfaceContainer@;
+msgInBgSelected: @kroma:semanticWithHash.selectionBg@;
+msgOutBg: @kroma:containersWithHash.primaryContainer@;
+msgOutBgSelected: @kroma:semanticWithHash.selectionBg@;
+historyTextInFg: @kroma:semanticWithHash.fg@;
+historyTextOutFg: @kroma:containersWithHash.onPrimaryContainer@;
+msgInDateFg: @kroma:semanticWithHash.fgMuted@;
+msgOutDateFg: @kroma:containersWithHash.onPrimaryContainer@;
+msgServiceBg: @kroma:semanticWithHash.surfaceContainer@;
+msgServiceFg: @kroma:semanticWithHash.fgMuted@;
+historyUnreadBarBg: @kroma:semanticWithHash.surfaceContainer@;
+historyUnreadBarFg: @kroma:semanticWithHash.fg@;
+historyUnreadBarBorder: @kroma:semanticWithHash.border@;
+
+topBarBg: @kroma:semanticWithHash.surfaceContainerLow@;
+titleBg: @kroma:semanticWithHash.surfaceContainerLow@;
+titleBgActive: @kroma:semanticWithHash.surfaceContainerLow@;
+titleFg: @kroma:semanticWithHash.fgMuted@;
+titleFgActive: @kroma:semanticWithHash.fg@;
+menuBg: @kroma:semanticWithHash.surfaceContainer@;
+menuBgOver: @kroma:semanticWithHash.hover@;
+menuSeparatorFg: @kroma:semanticWithHash.border@;
+scrollBarBg: @kroma:semanticWithHash.border@;
+scrollBarBgOver: @kroma:semanticWithHash.fgSubtle@;

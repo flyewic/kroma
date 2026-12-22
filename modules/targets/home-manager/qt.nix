@@ -7,6 +7,7 @@
   ...
 }:
 let
+  commonQt = import ../_common/qt.nix;
   cfg = config.kroma;
   t = cfg.targets.qt;
 
@@ -28,96 +29,44 @@ let
   qt5ctManaged = hasQt5ctSettings && config.qt.enable && usesQtctPlatform;
   qt6ctManaged = hasQt6ctSettings && config.qt.enable && usesQtctPlatform;
 
-  iconTheme = cfg.icons.active;
-
-  colorsText = kromaLib.targets.mkQtctColors cfg.palette;
-  colorsFile = pkgs.writeText "kroma-${cfg.name}-qtct.conf" colorsText;
-
-  fontLine = name: size: ''"${name},${toString size},-1,5,50,0,0,0,0,0"'';
-
-  generalFont = cfg.fonts.sansSerif.name;
-
-  qtctConf =
-    let
-      appearanceLines = [
-        "[Appearance]"
-        "color_scheme_path=${colorsFile}"
-        "custom_palette=true"
-        "standard_dialogs=${t.standardDialogs}"
-        "style=${t.style}"
-      ]
-      ++ lib.optional (iconTheme != null) "icon_theme=${iconTheme}";
-
-      fontLines =
-        lib.optional (
-          cfg.fonts.monospace.name != null
-        ) "fixed=${fontLine cfg.fonts.monospace.name cfg.fonts.sizes.applications}"
-        ++ lib.optional (
-          generalFont != null
-        ) "general=${fontLine generalFont cfg.fonts.sizes.applications}";
-    in
-    lib.concatStringsSep "\n" (
-      appearanceLines
-      ++ lib.optionals (fontLines != [ ]) (
-        [
-          ""
-          "[Fonts]"
-        ]
-        ++ fontLines
-      )
-    )
-    + "\n";
-
-  qtctConfFile = pkgs.writeText "kroma-${cfg.name}-qtct-settings.conf" qtctConf;
+  core = commonQt.mkCore {
+    inherit
+      kromaLib
+      lib
+      pkgs
+      cfg
+      t
+      ;
+    style = hmStyleName;
+  };
 
   qtctSettingsAttr = {
     Appearance = {
-      color_scheme_path = lib.mkDefault "${colorsFile}";
+      color_scheme_path = lib.mkDefault "${core.colorsFile}";
       custom_palette = lib.mkDefault true;
       standard_dialogs = lib.mkDefault t.standardDialogs;
       style = lib.mkDefault hmStyleName;
     }
-    // lib.optionalAttrs (iconTheme != null) {
-      icon_theme = lib.mkDefault iconTheme;
+    // lib.optionalAttrs (core.iconTheme != null) {
+      icon_theme = lib.mkDefault core.iconTheme;
     };
   }
-  // lib.optionalAttrs (cfg.fonts.monospace.name != null || generalFont != null) {
+  // lib.optionalAttrs (cfg.fonts.monospace.name != null || core.generalFont != null) {
     Fonts =
       lib.optionalAttrs (cfg.fonts.monospace.name != null) {
-        fixed = lib.mkDefault (fontLine cfg.fonts.monospace.name cfg.fonts.sizes.applications);
+        fixed = lib.mkDefault (core.fontLine cfg.fonts.monospace.name cfg.fonts.sizes.applications);
       }
-      // lib.optionalAttrs (generalFont != null) {
-        general = lib.mkDefault (fontLine generalFont cfg.fonts.sizes.applications);
+      // lib.optionalAttrs (core.generalFont != null) {
+        general = lib.mkDefault (core.fontLine core.generalFont cfg.fonts.sizes.applications);
       };
   };
 
   enabled = cfg.enable && cfg.palette != null && t.enable;
 in
 {
-  options.kroma.targets.qt = {
-    enable = lib.mkOption {
-      type = lib.types.bool;
-      default = cfg.autoEnable && isLinux;
-      description = "Generate `qt5ct` and `qt6ct` configs and custom 21-role QPalette color schemes.";
-    };
-
-    style = lib.mkOption {
-      type = lib.types.str;
-      default = "Fusion";
-      description = "Qt widget style set in `qt5ct.conf` and `qt6ct.conf`.";
-    };
-
-    standardDialogs = lib.mkOption {
-      type = lib.types.enum [
-        "default"
-        "gtk2"
-        "gtk3"
-        "kde"
-        "xdgdesktopportal"
-      ];
-      default = "xdgdesktopportal";
-      description = "Qt standard dialog integration.";
-    };
+  options.kroma.targets.qt = commonQt.mkOptions {
+    inherit lib;
+    enableDefault = cfg.autoEnable && isLinux;
   };
 
   config = lib.mkMerge [
@@ -131,14 +80,14 @@ in
 
     (lib.mkIf enabled {
       xdg.configFile = {
-        "qt5ct/colors/${cfg.name}.conf".source = lib.mkOverride 1100 colorsFile;
-        "qt6ct/colors/${cfg.name}.conf".source = lib.mkOverride 1100 colorsFile;
+        "qt5ct/colors/${cfg.name}.conf".source = lib.mkOverride 1100 core.colorsFile;
+        "qt6ct/colors/${cfg.name}.conf".source = lib.mkOverride 1100 core.colorsFile;
       }
       // lib.optionalAttrs (!qt5ctManaged) {
-        "qt5ct/qt5ct.conf".source = lib.mkOverride 1100 qtctConfFile;
+        "qt5ct/qt5ct.conf".source = lib.mkOverride 1100 core.qtctConfFile;
       }
       // lib.optionalAttrs (!qt6ctManaged) {
-        "qt6ct/qt6ct.conf".source = lib.mkOverride 1100 qtctConfFile;
+        "qt6ct/qt6ct.conf".source = lib.mkOverride 1100 core.qtctConfFile;
       };
     })
   ];

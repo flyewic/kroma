@@ -3,9 +3,9 @@
   dark-discord = {
     name = "Dark Discord";
     polarity = "dark";
-    base00 = "1a1a1e"; # background
-    base01 = "121214"; # deep surface / sidebar
-    base02 = "242428"; # elevated surface / selection
+    base00 = "141417"; # background
+    base01 = "0d0d0f"; # deep surface / sidebar
+    base02 = "1d1d21"; # elevated surface / selection
     base03 = "777777"; # comments / bright black
     base04 = "84848c"; # muted foreground
     base05 = "c8c7c7"; # default foreground
@@ -20,12 +20,12 @@
     base0E = "b08ed8"; # purple / violet
     base0F = "d9739f"; # rose / magenta
     semantic = {
-      surface = "1a1a1e";
-      surfaceContainer = "242428";
-      surfaceContainerLow = "121214";
+      surface = "141417";
+      surfaceContainer = "1d1d21";
+      surfaceContainerLow = "0d0d0f";
       secondary = "7a9cc6";
-      border = "323238";
-      borderSubtle = "242428";
+      border = "2b2b31";
+      borderSubtle = "1d1d21";
     };
     ansi.normal.magenta = "d9739f";
   };

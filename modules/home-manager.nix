@@ -38,16 +38,22 @@ in
     (import ./targets/home-manager/gtk.nix { inherit kromaLib; })
     (import ./targets/home-manager/qt.nix { inherit kromaLib; })
     (import ./targets/home-manager/kde.nix { inherit kromaLib; })
-    (import ./targets/home-manager/files.nix { inherit kromaLib; })
-    (import ./targets/home-manager/programs.nix { inherit kromaLib; })
-    (import ./targets/hjem/splice.nix)
+    (import ./targets/_common/files.nix {
+      inherit kromaLib;
+      backend = "home-manager";
+    })
+    (import ./targets/_common/programs.nix {
+      inherit kromaLib;
+      backend = "home-manager";
+    })
+    (import ./targets/splice.nix)
   ];
 
   options.kroma = {
     installPackages = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Install configured font, icon, and cursor packages into `home.packages` (automatically defaulted to `false` when forwarded from NixOS).";
+      description = "Install configured font, icon, and cursor packages into `home.packages`.";
     };
 
     templates = {
@@ -72,15 +78,6 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.optionalAttrs (options ? assertions) {
-      assertions = [
-        {
-          assertion = !cfg.enable || cfg.scheme != null;
-          message = "kroma.enable is true, but kroma.scheme is null. Set kroma.scheme to a base16 attrset (e.g. kroma.lib.palettes.dark-discord) or YAML path.";
-        }
-      ];
-    })
-
     (lib.mkIf (cfg.enable && cfg.installPackages && userPackages != [ ]) {
       home.packages = userPackages;
     })

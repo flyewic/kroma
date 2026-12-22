@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>name</key>
+  <string>@kroma:xmlName@</string>
+  <key>author</key>
+  <string>kroma</string>
+  <key>colorSpaceName</key>
+  <string>sRGB</string>
+  <key>settings</key>
+  <array>
+    <dict>
+      <key>settings</key>
+      <dict>
+        <key>background</key>
+        <string>@kroma:semanticWithHash.bg@</string>
+        <key>foreground</key>
+        <string>@kroma:semanticWithHash.fg@</string>
+        <key>caret</key>
+        <string>@kroma:semanticWithHash.cursor@</string>
+        <key>lineHighlight</key>
+        <string>@kroma:semanticWithHash.surfaceContainer@</string>
+        <key>selection</key>
+        <string>@kroma:semanticWithHash.selectionBg@</string>
+        <key>misspelling</key>
+        <string>@kroma:semanticWithHash.error@</string>
+        <key>accent</key>
+        <string>@kroma:semanticWithHash.accent@</string>
+        <key>gutterForeground</key>
+        <string>@kroma:semanticWithHash.fgSubtle@</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Comment</string>
+      <key>scope</key>
+      <string>comment, punctuation.definition.comment</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>@kroma:semanticWithHash.fgSubtle@</string>
+        <key>fontStyle</key>
+        <string>italic</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>String</string>
+      <key>scope</key>
+      <string>string, markup.inline.raw</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>@kroma:semanticWithHash.success@</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Number &amp; Constant</string>
+      <key>scope</key>
+      <string>constant.numeric, constant.language, constant.character, constant.other</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>@kroma:semanticWithHash.orange@</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Keyword &amp; Storage</string>
+      <key>scope</key>
+      <string>keyword, storage.type, storage.modifier</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>@kroma:semanticWithHash.tertiary@</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Function</string>
+      <key>scope</key>
+      <string>entity.name.function, support.function, variable.function</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>@kroma:semanticWithHash.accent@</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Type &amp; Class</string>
+      <key>scope</key>
+      <string>entity.name.type, entity.name.class, entity.name.struct, support.type, support.class</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>@kroma:semanticWithHash.warning@</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Operator &amp; Escape</string>
+      <key>scope</key>
+      <string>keyword.operator, constant.character.escape, string.regexp, entity.other.attribute-name</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>@kroma:semanticWithHash.secondary@</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Tag &amp; Special Variable</string>
+      <key>scope</key>
+      <string>entity.name.tag, variable.language, invalid</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>@kroma:semanticWithHash.error@</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Punctuation</string>
+      <key>scope</key>
+      <string>punctuation</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>@kroma:semanticWithHash.fgMuted@</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Heading</string>
+      <key>scope</key>
+      <string>markup.heading, entity.name.section</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>@kroma:semanticWithHash.accent@</string>
+        <key>fontStyle</key>
+        <string>bold</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Diff Inserted</string>
+      <key>scope</key>
+      <string>markup.inserted</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>@kroma:semanticWithHash.success@</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Diff Deleted</string>
+      <key>scope</key>
+      <string>markup.deleted</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>@kroma:semanticWithHash.error@</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Diff Changed</string>
+      <key>scope</key>
+      <string>markup.changed</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>@kroma:semanticWithHash.warning@</string>
+      </dict>
+    </dict>
+  </array>
+</dict>
+</plist>

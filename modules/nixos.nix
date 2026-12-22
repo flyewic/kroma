@@ -14,7 +14,6 @@ let
 
   hasHjem = options ? hjem && options.hjem ? extraModules;
   hasHomeManager = options ? home-manager && options.home-manager ? sharedModules;
-  hasSplice = options ? splice && options.splice ? vars;
   hasSessionVars = options ? environment && options.environment ? sessionVariables;
   isPlasma6 =
     options ? services
@@ -113,6 +112,7 @@ in
     (import ./targets/nixos/limine.nix { inherit kromaLib; })
     (import ./targets/nixos/qt.nix)
     (import ./targets/nixos/noctalia-greeter.nix { inherit kromaLib; })
+    (import ./targets/splice.nix)
   ];
 
   options.kroma = {
@@ -126,12 +126,6 @@ in
       type = lib.types.bool;
       default = true;
       description = "Automatically inject `kroma.homeManagerModules.default` and forward system `kroma` settings into `home-manager.sharedModules` when Home Manager is loaded and `kroma.enable` is true.";
-    };
-
-    targets.splice.enable = lib.mkOption {
-      type = lib.types.bool;
-      default = cfg.autoEnable && hasSplice;
-      description = "Expose `config.kroma.vars` as `splice.vars.kroma` when `nix-splice` is loaded on NixOS.";
     };
 
     templates = {
@@ -150,15 +144,6 @@ in
   };
 
   config = lib.mkMerge [
-    {
-      assertions = [
-        {
-          assertion = !cfg.enable || cfg.scheme != null;
-          message = "kroma.enable is true, but kroma.scheme is null. Set kroma.scheme to a base16 attrset (e.g. kroma.lib.palettes.dark-discord) or YAML path.";
-        }
-      ];
-    }
-
     (lib.mkIf (cfg.enable && extraPackages != [ ]) {
       environment.systemPackages = extraPackages;
     })
@@ -178,12 +163,6 @@ in
         XCURSOR_THEME = lib.mkDefault cfg.cursor.name;
         XCURSOR_SIZE = lib.mkDefault (toString cfg.cursor.size);
       };
-    })
-
-    (lib.optionalAttrs hasSplice {
-      splice.vars.kroma = lib.mkIf (cfg.enable && cfg.palette != null && cfg.targets.splice.enable) (
-        lib.mkDefault cfg.vars
-      );
     })
 
     # Always inject the Hjem/HM module when integration is enabled (forwarding `kroma.enable`),

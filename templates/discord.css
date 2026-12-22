@@ -1,0 +1,56 @@
+/**
+ * @name kroma @kroma:name@
+ * @description Self-contained Discord / GoofCord / Vesktop palette rendered by kroma.
+ * @author kroma
+ * @version 1.0.0
+ */
+
+:root,
+.theme-dark,
+.theme-light {
+  --background-primary: @kroma:semanticWithHash.bg@;
+  --background-secondary: @kroma:semanticWithHash.surfaceContainerLow@;
+  --background-secondary-alt: @kroma:semanticWithHash.surfaceContainerLow@;
+  --background-tertiary: @kroma:semanticWithHash.surfaceContainerLow@;
+  --background-accent: @kroma:semanticWithHash.surfaceContainer@;
+  --background-floating: @kroma:semanticWithHash.surfaceContainer@;
+  --background-nested-floating: @kroma:semanticWithHash.surfaceContainer@;
+  --background-modifier-hover: @kroma:semanticWithHash.hover@;
+  --background-modifier-active: @kroma:semanticWithHash.selectionBg@;
+  --background-modifier-selected: @kroma:semanticWithHash.selectionBg@;
+  --background-modifier-accent: @kroma:semanticWithHash.border@;
+
+  --bg-base-primary: @kroma:semanticWithHash.bg@;
+  --bg-base-secondary: @kroma:semanticWithHash.surfaceContainerLow@;
+  --bg-base-tertiary: @kroma:semanticWithHash.surfaceContainerLow@;
+  --bg-surface-overlay: @kroma:semanticWithHash.surfaceContainer@;
+  --bg-surface-raised: @kroma:semanticWithHash.surfaceContainer@;
+  --channeltextarea-background: @kroma:semanticWithHash.surfaceContainer@;
+  --input-background: @kroma:semanticWithHash.surfaceContainer@;
+
+  --text-normal: @kroma:semanticWithHash.fg@;
+  --text-muted: @kroma:semanticWithHash.fgMuted@;
+  --text-link: @kroma:semanticWithHash.accent@;
+  --text-positive: @kroma:semanticWithHash.success@;
+  --text-warning: @kroma:semanticWithHash.warning@;
+  --text-danger: @kroma:semanticWithHash.error@;
+  --header-primary: @kroma:semanticWithHash.fgBright@;
+  --header-secondary: @kroma:semanticWithHash.fgMuted@;
+  --interactive-normal: @kroma:semanticWithHash.fg@;
+  --interactive-hover: @kroma:semanticWithHash.fgBright@;
+  --interactive-active: @kroma:semanticWithHash.fgBrightest@;
+  --interactive-muted: @kroma:semanticWithHash.fgSubtle@;
+
+  --brand-experiment: @kroma:semanticWithHash.accent@;
+  --brand-500: @kroma:semanticWithHash.accent@;
+  --brand-560: @kroma:semanticWithHash.secondary@;
+  --status-positive: @kroma:semanticWithHash.success@;
+  --status-warning: @kroma:semanticWithHash.warning@;
+  --status-danger: @kroma:semanticWithHash.error@;
+  --focus-primary: @kroma:semanticWithHash.accent@;
+
+  --scrollbar-thin-thumb: @kroma:semanticWithHash.border@;
+  --scrollbar-thin-track: transparent;
+  --scrollbar-auto-thumb: @kroma:semanticWithHash.border@;
+  --scrollbar-auto-track: @kroma:semanticWithHash.surfaceContainerLow@;
+}

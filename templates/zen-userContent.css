@@ -1,0 +1,16 @@
+/* Zen Browser userContent.css rendered by kroma (@kroma:name@). */
+
+@-moz-document url-prefix("about:") {
+  :root {
+    --in-content-page-background: @kroma:semanticWithHash.bg@ !important;
+    --in-content-page-color: @kroma:semanticWithHash.fg@ !important;
+    --in-content-box-background: @kroma:semanticWithHash.surfaceContainer@ !important;
+    --in-content-box-border-color: @kroma:semanticWithHash.border@ !important;
+    --in-content-primary-button-background: @kroma:semanticWithHash.accent@ !important;
+    --in-content-primary-button-text-color: @kroma:semanticWithHash.onAccent@ !important;
+    --in-content-accent-color: @kroma:semanticWithHash.accent@ !important;
+    --newtab-background-color: @kroma:semanticWithHash.bg@ !important;
+    --newtab-background-color-secondary: @kroma:semanticWithHash.surfaceContainer@ !important;
+    --newtab-text-primary-color: @kroma:semanticWithHash.fg@ !important;
+  }
+}

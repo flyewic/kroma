@@ -1,4 +1,4 @@
-# Shared `@kroma:` template option types and renderers for NixOS and Hjem modules.
+# Shared `@kroma:` template option types and renderers for NixOS, Hjem, and Home Manager modules.
 { spliceLib, lib }:
 let
   mkEntrySubmodule =
@@ -64,7 +64,7 @@ let
       );
     }) entries;
 
-  # Emits `{ source = lib.mkDefault (pkgs.writeText ...); }` per file so explicit file entries
+  # Emits `{ source = lib.mkOverride 1100 (pkgs.writeText ...); }` per file so explicit file entries
   # override directory entries cleanly while equal-priority directory collisions fail evaluation
   # instead of silently concatenating `lines`.
   renderDirEntries =

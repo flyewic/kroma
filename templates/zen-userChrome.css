@@ -1,0 +1,25 @@
+/* Zen Browser userChrome.css rendered by kroma (@kroma:name@). */
+
+:root {
+  --kroma-bg: @kroma:semanticWithHash.bg@;
+  --kroma-surface: @kroma:semanticWithHash.surfaceContainerLow@;
+  --kroma-overlay: @kroma:semanticWithHash.surfaceContainer@;
+  --kroma-border: @kroma:semanticWithHash.border@;
+  --kroma-text: @kroma:semanticWithHash.fg@;
+  --kroma-primary: @kroma:semanticWithHash.accent@;
+
+  --zen-primary-color: var(--kroma-primary) !important;
+  --zen-colors-primary: var(--kroma-bg) !important;
+  --zen-colors-secondary: var(--kroma-surface) !important;
+  --zen-colors-tertiary: var(--kroma-bg) !important;
+  --zen-colors-border: var(--kroma-border) !important;
+  --toolbar-bgcolor: var(--kroma-surface) !important;
+  --toolbar-color: var(--kroma-text) !important;
+  --lwt-accent-color: var(--kroma-surface) !important;
+  --lwt-text-color: var(--kroma-text) !important;
+  --arrowpanel-background: var(--kroma-overlay) !important;
+  --arrowpanel-color: var(--kroma-text) !important;
+  --arrowpanel-border-color: var(--kroma-border) !important;
+  --urlbar-box-bgcolor: var(--kroma-overlay) !important;
+  --urlbar-box-text-color: var(--kroma-text) !important;
+}

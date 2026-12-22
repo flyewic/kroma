@@ -5,25 +5,11 @@
   ...
 }:
 let
+  commonLib = import ../_common/lib.nix;
   cfg = config.kroma;
   t = cfg.targets.qt;
 
-  isGraphical =
-    (options ? xdg && options.xdg ? portal && config.xdg.portal.enable)
-    || (options ? services && options.services ? xserver && config.services.xserver.enable)
-    || (
-      options ? services
-      && options.services ? displayManager
-      && options.services.displayManager ? enable
-      && config.services.displayManager.enable
-    )
-    || (
-      options ? services
-      && options.services ? displayManager
-      && options.services.displayManager ? noctalia-greeter
-      && config.services.displayManager.noctalia-greeter.enable
-    )
-    || (options ? services && options.services ? greetd && config.services.greetd.enable);
+  isGraphical = commonLib.isGraphical options config;
   isPlasma6 =
     options ? services
     && options.services ? desktopManager
