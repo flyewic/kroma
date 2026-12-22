@@ -656,6 +656,7 @@ let
       name ? palette.name,
     }:
     let
+      b = palette.withHash;
       s = palette.semanticWithHash;
       a = palette.ansiWithHash;
     in
@@ -763,23 +764,80 @@ let
               }
             ];
             syntax = {
-              attribute.color = s.secondary;
+              attribute.color = b.base0C;
               boolean.color = s.orange;
               comment = {
                 color = s.fgSubtle;
                 font_style = "italic";
               };
+              "comment.doc" = {
+                color = s.fgMuted;
+                font_style = "italic";
+              };
               constant.color = s.orange;
               constructor.color = s.warning;
+              embedded.color = s.fg;
+              emphasis = {
+                color = s.fg;
+                font_style = "italic";
+              };
+              "emphasis.strong" = {
+                color = s.fgBright;
+                font_weight = 700;
+              };
+              enum.color = s.orange;
               function.color = s.accent;
+              "function.builtin".color = b.base0C;
+              "function.method".color = s.accent;
+              "function.special.definition".color = s.warning;
+              hint = {
+                color = s.fgSubtle;
+                font_style = "italic";
+              };
               keyword.color = s.tertiary;
+              label.color = s.error;
+              lifetime = {
+                color = s.error;
+                font_style = "italic";
+              };
+              link_text = {
+                color = s.accent;
+                font_style = "normal";
+              };
+              link_uri = {
+                color = b.base0C;
+                font_style = "italic";
+              };
               number.color = s.orange;
-              operator.color = s.secondary;
+              operator.color = b.base0C;
+              predictive = {
+                color = s.fgSubtle;
+                font_style = "italic";
+              };
+              preproc.color = s.magenta;
+              primary.color = s.fg;
               property.color = s.fgBright;
               punctuation.color = s.fgMuted;
+              "punctuation.bracket".color = s.fgMuted;
+              "punctuation.delimiter".color = s.fgMuted;
+              "punctuation.list_marker".color = s.error;
+              "punctuation.special".color = s.magenta;
               string.color = s.success;
+              "string.escape".color = b.base0C;
+              "string.regex".color = b.base0C;
+              "string.special".color = s.magenta;
+              "string.special.symbol".color = s.orange;
+              tag.color = s.error;
+              "text.literal".color = s.success;
+              title = {
+                color = s.accent;
+                font_weight = 700;
+              };
               type.color = s.warning;
+              "type.builtin".color = s.warning;
               variable.color = s.fg;
+              "variable.special".color = s.error;
+              variant.color = s.orange;
             };
           };
         }

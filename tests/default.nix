@@ -1055,6 +1055,16 @@ lib.runTests {
           && style."ghost_element.active" != elevated
           && style."ghost_element.selected" != elevated
         ) allPalettes;
+        zedSyntaxComplete =
+          let
+            syn = (builtins.head (kromaLib.targets.mkZedTheme { palette = darkDiscord; }).themes).style.syntax;
+          in
+          syn.operator.color == "#5eaab5"
+          && syn.attribute.color == "#5eaab5"
+          && syn."string.escape".color == "#5eaab5"
+          && syn."variable.special".color == "#cb7676"
+          && syn."punctuation.special".color == "#d9739f"
+          && syn.lifetime.color == "#cb7676";
         yaziHasIconAndFiletype =
           let
             y = kromaLib.targets.mkYaziTheme darkDiscord;
@@ -1079,6 +1089,7 @@ lib.runTests {
       btopAvailableFixed = true;
       zedHasPlayers = true;
       zedHighlightsDistinct = true;
+      zedSyntaxComplete = true;
       yaziHasIconAndFiletype = true;
       fishHasNormal = true;
       fishHasSelection = true;
